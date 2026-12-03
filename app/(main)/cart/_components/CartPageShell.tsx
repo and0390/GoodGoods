@@ -164,6 +164,8 @@ export function CartPageShell() {
                 shippingProgress={cart.shippingProgress}
                 selectedLineCount={partitioned.selectedLineCount}
                 appliedVoucherSavings={summary.appliedVoucherSavings}
+                voucherDiscountAmount={summary.totalAdjustmentAmount}
+                shippingDiscountAmount={summary.shippingDiscountAmount}
                 onOpenVouchers={handleOpenVouchers}
               />
 

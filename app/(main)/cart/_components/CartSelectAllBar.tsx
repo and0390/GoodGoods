@@ -21,7 +21,7 @@ export function CartSelectAllBar({
   const selectableCount = allSelectableItemIds.length;
 
   return (
-    <Card className="rounded-t-2xl rounded-b-none py-3 shadow-xs ring-0">
+    <Card className="rounded-t-2xl rounded-b-none py-3 shadow-none ring-0">
       <CardContent className="flex items-center gap-3 px-4">
         <Checkbox
           id="cart-select-all"

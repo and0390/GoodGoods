@@ -65,17 +65,16 @@ export function CartOrderSummaryCard({
           </div>
         )}
 
-        {summary.voucherDiscountLines.map((line) => (
-          <div
-            key={line.issuerType}
-            className="flex items-center justify-between gap-4"
-          >
-            <span className="text-muted-foreground">{line.label}</span>
+        {summary.totalAdjustmentAmount < 0 && (
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-muted-foreground">
+              Voucher &amp; promo discount
+            </span>
             <span className="font-medium text-emerald-600 dark:text-emerald-400">
-              {formatCurrency(line.amount)}
+              {formatCurrency(summary.totalAdjustmentAmount)}
             </span>
           </div>
-        ))}
+        )}
 
         {selectedLineCount > 0 && (
           <div className="flex items-center justify-between gap-4">

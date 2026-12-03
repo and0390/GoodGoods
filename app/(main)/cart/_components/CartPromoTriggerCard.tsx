@@ -1,13 +1,21 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
 import { ButtonPrimitive2 } from "@/components/ui/ButtonPrimitive";
 import { Card, CardContent } from "@/components/ui/card";
 import type {
   AppliedCartVoucherSummary,
   ShippingVoucherProgress,
 } from "@/features/cart";
+import TicketChecklist from "@/features/products/components/TicketChecklist";
 import { cn, formatCurrency } from "@/lib/utils";
-import { CheckCircle2, ChevronRight, Ticket, Truck } from "lucide-react";
+import {
+  BadgePercent,
+  CheckCircle2,
+  ChevronRight,
+  Ticket,
+  Truck,
+} from "lucide-react";
 
 function ShippingProgressSection({
   shippingProgress,
@@ -104,6 +112,8 @@ export type CartPromoTriggerCardProps = {
   shippingProgress: ShippingVoucherProgress;
   selectedLineCount: number;
   appliedVoucherSavings: number;
+  voucherDiscountAmount: number;
+  shippingDiscountAmount: number;
   onOpenVouchers: (focusSectionCode?: string) => void;
   className?: string;
 };
@@ -113,11 +123,33 @@ export function CartPromoTriggerCard({
   shippingProgress,
   selectedLineCount,
   appliedVoucherSavings,
+  voucherDiscountAmount,
+  shippingDiscountAmount,
   onOpenVouchers,
   className,
 }: CartPromoTriggerCardProps) {
   const isDisabled = selectedLineCount === 0;
   const appliedCount = appliedVouchers.length;
+  const hasProductVoucherBadge = voucherDiscountAmount < 0;
+  const hasShippingVoucherBadge = shippingDiscountAmount < 0;
+  const discountCount = appliedVouchers.reduce(
+    (acc, voucher) => {
+      if (voucher.promoCategory === "PRICE_DISCOUNT") {
+        return {
+          ...acc,
+          appliedProductDiscountCount: acc.appliedProductDiscountCount + 1,
+        };
+      }
+
+      return {
+        ...acc,
+        appliedShippingDiscountCount: acc.appliedShippingDiscountCount + 1,
+      };
+    },
+    { appliedProductDiscountCount: 0, appliedShippingDiscountCount: 0 }
+  );
+
+  // appliedVouchers.map((voucher) => voucher.)
 
   return (
     <Card
@@ -133,32 +165,35 @@ export function CartPromoTriggerCard({
           onClick={() => onOpenVouchers()}
           className={cn(
             "flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors",
-            isDisabled
-              ? "cursor-not-allowed opacity-60"
-              : "hover:bg-muted/50"
+            isDisabled ? "cursor-not-allowed opacity-60" : "hover:bg-muted/50"
           )}
         >
           <div className="flex min-w-0 items-center gap-2.5">
-            <span
-              className={cn(
-                "inline-flex size-8 shrink-0 items-center justify-center rounded-lg",
-                !isDisabled && appliedCount > 0
-                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                  : "bg-primary/10 text-primary"
-              )}
-            >
-              <Ticket className="size-4" />
-            </span>
+            {!isDisabled && appliedCount > 0 ? (
+              <TicketChecklist className={cn("size-6 text-primary")} />
+            ) : (
+              <Ticket className="size-6 text-muted-foreground" />
+            )}
 
             <div className="flex min-w-0 flex-col">
               {isDisabled ? (
                 <span className="truncate text-sm font-medium text-muted-foreground">
                   Select items to apply vouchers
                 </span>
-              ) : appliedCount > 0 ? (
+              ) : discountCount.appliedProductDiscountCount > 0 ||
+                discountCount.appliedShippingDiscountCount > 0 ? (
                 <span className="truncate text-sm font-semibold">
-                  {appliedCount} {appliedCount === 1 ? "Voucher" : "Vouchers"}{" "}
-                  applied
+                  {discountCount.appliedProductDiscountCount > 0 &&
+                    `${discountCount.appliedProductDiscountCount} ${
+                      discountCount.appliedProductDiscountCount === 1
+                        ? "Promo"
+                        : "Promos"
+                    }`}{" "}
+                  {discountCount.appliedProductDiscountCount > 0 &&
+                    discountCount.appliedShippingDiscountCount > 0 &&
+                    "& "}
+                  {discountCount.appliedShippingDiscountCount > 0 &&
+                    `${discountCount.appliedShippingDiscountCount} Shipping ${discountCount.appliedShippingDiscountCount === 1 ? "Voucher" : "Vouchers"}`}
                 </span>
               ) : (
                 <span className="truncate text-sm font-semibold">
@@ -170,39 +205,42 @@ export function CartPromoTriggerCard({
 
           <div className="flex shrink-0 items-center gap-1.5">
             {!isDisabled && appliedCount > 0 && appliedVoucherSavings > 0 && (
-              <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                Save {formatCurrency(appliedVoucherSavings)}
+              <span className="rounded-full px-2 py-0.5 text-sm text-[#1c832a]">
+                Save{" "}
+                <span className="font-semibold">
+                  {formatCurrency(appliedVoucherSavings)}
+                </span>
               </span>
             )}
             <ChevronRight className="size-4 text-muted-foreground" />
           </div>
         </ButtonPrimitive2>
 
-        {!isDisabled && appliedCount > 0 && (
+        {!isDisabled && (hasProductVoucherBadge || hasShippingVoucherBadge) && (
           <div className="flex flex-wrap gap-1.5 border-t px-4 py-2.5">
-            {appliedVouchers.map((voucher) => {
-              const isShipping = voucher.promoCategory === "FREE_SHIPPING";
-              return (
-                <ButtonPrimitive2
-                  key={voucher.id}
-                  type="button"
-                  onClick={() => onOpenVouchers()}
-                  className={cn(
-                    "inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors",
-                    isShipping
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
-                      : "border-primary/30 bg-primary/10 text-primary hover:bg-primary/15"
-                  )}
-                >
-                  {isShipping ? (
-                    <Truck className="size-3 shrink-0" />
-                  ) : (
-                    <Ticket className="size-3 shrink-0" />
-                  )}
-                  <span className="truncate">{voucher.title}</span>
-                </ButtonPrimitive2>
-              );
-            })}
+            {hasProductVoucherBadge && (
+              <Badge className="bg-[#e1f1ff] text-primary">
+                <BadgePercent className="size-3" />
+                {formatCurrency(
+                  voucherDiscountAmount,
+                  "IDR",
+                  "en-US",
+                  "compact"
+                )}
+              </Badge>
+            )}
+
+            {hasShippingVoucherBadge && (
+              <Badge className="bg-[#b2efb9] text-[#1c832a]">
+                <Truck className="size-3 shrink-0" />
+                {formatCurrency(
+                  shippingDiscountAmount,
+                  "IDR",
+                  "en-US",
+                  "compact"
+                )}
+              </Badge>
+            )}
           </div>
         )}
 

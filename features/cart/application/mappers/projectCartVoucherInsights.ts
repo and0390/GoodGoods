@@ -45,6 +45,7 @@ function toRestrictionSubject(item: GroupableMerchantItem) {
     merchantId: item.merchant.id,
     categoryIds: item.product.categoryIds,
     variantId: item.variant.id,
+    id: item.id,
   };
 }
 
@@ -155,7 +156,8 @@ function describeMaxVoucherBenefit(
             .matches
       )
       .reduce(
-        (sum, item) => sum + item.variant.unitPrice * Math.max(1, item.quantity),
+        (sum, item) =>
+          sum + item.variant.unitPrice * Math.max(1, item.quantity),
         0
       );
 

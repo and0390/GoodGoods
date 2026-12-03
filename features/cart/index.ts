@@ -82,9 +82,7 @@ export {
 } from "./selectors/selectCartGroups";
 export {
   selectOrderSummaryView,
-  type ItemizedVoucherDiscountLine,
   type OrderSummaryView,
-  type VoucherDiscountIssuerType,
 } from "./selectors/selectOrderSummaryView";
 export {
   DEFAULT_VISIBLE_VOUCHERS_PER_SECTION,

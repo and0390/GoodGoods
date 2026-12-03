@@ -9,19 +9,10 @@ import type {
   MerchantCartGroup,
 } from "@/features/cart";
 import useCartItemSelection from "@/features/cart/hooks/useCartItemSelection";
-import { ImageWithSkeleton2 } from "@/features/product-reviews/components/ImageWithSkeleton";
-import { cn } from "@/lib/utils";
-import {
-  BadgeCheck,
-  ChevronRight,
-  Sparkles,
-  Store,
-  Target,
-  Ticket,
-  TicketCheck,
-} from "lucide-react";
-import { CartLineItemRow } from "./CartLineItemRow";
 import TicketChecklist from "@/features/products/components/TicketChecklist";
+import { cn } from "@/lib/utils";
+import { BadgeCheck, ChevronRight, Target, Ticket } from "lucide-react";
+import { CartLineItemRow } from "./CartLineItemRow";
 
 function MerchantVoucherHintBanner({
   merchantId,
@@ -129,7 +120,7 @@ export function MerchantCartGroupCard({
   return (
     <Card
       className={cn(
-        "gap-0 overflow-hidden rounded-none py-0 shadow-xs ring-0",
+        "gap-0 overflow-hidden rounded-none py-0 shadow-none ring-0",
         className
       )}
     >

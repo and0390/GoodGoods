@@ -271,7 +271,7 @@ describe("selectCartGroups", () => {
 });
 
 describe("selectOrderSummaryView", () => {
-  it("groups PRICE_DISCOUNT vouchers by issuer in canonical order and ignores FREE_SHIPPING", () => {
+  it("projects consolidated voucher and shipping discount amounts, originalTotal, and savings summary", () => {
     const appliedVouchers: AppliedCartVoucherSummary[] = [
       {
         id: "v-platform",
@@ -288,22 +288,6 @@ describe("selectOrderSummaryView", () => {
         promoCategory: "PRICE_DISCOUNT",
         issuerType: "MERCHANT",
         appliedDiscountAmount: 10_000,
-      },
-      {
-        id: "v-merchant-2",
-        code: null,
-        title: "Store B Rp5.000 Off",
-        promoCategory: "PRICE_DISCOUNT",
-        issuerType: "MERCHANT",
-        appliedDiscountAmount: 5_000,
-      },
-      {
-        id: "v-partner",
-        code: "BANK5",
-        title: "Partner Rp7.500 Off",
-        promoCategory: "PRICE_DISCOUNT",
-        issuerType: "PARTNER",
-        appliedDiscountAmount: 7_500,
       },
       {
         id: "v-ship",
@@ -323,75 +307,62 @@ describe("selectOrderSummaryView", () => {
         productDiscount: { itemCount: 0, amount: -25_000 },
         shippingFee: { itemCount: 0, amount: 20_000 },
         shippingDiscount: { itemCount: 0, amount: -15_000 },
-        totalAdjustment: { itemCount: 0, amount: -42_500 },
-        grandTotal: { itemCount: 0, amount: 237_500 },
+        totalAdjustment: { itemCount: 0, amount: -30_000 },
+        grandTotal: { itemCount: 0, amount: 250_000 },
         savings: {
           productSavings: 25_000,
-          voucherSavings: 42_500,
+          voucherSavings: 30_000,
           shippingSavings: 15_000,
-          totalSavings: 82_500,
+          totalSavings: 70_000,
         },
       },
     });
 
     const summary = selectOrderSummaryView(cart);
 
-    assert.deepEqual(summary.voucherDiscountLines, [
-      {
-        issuerType: "MERCHANT",
-        label: "Seller Voucher",
-        amount: -15_000,
-        voucherCount: 2,
-      },
-      {
-        issuerType: "PARTNER",
-        label: "Partner Voucher",
-        amount: -7_500,
-        voucherCount: 1,
-      },
-      {
-        issuerType: "PLATFORM",
-        label: "GoodGoods Voucher",
-        amount: -20_000,
-        voucherCount: 1,
-      },
-    ]);
+    assert.equal(summary.productAmount, 300_000);
+    assert.equal(summary.productItemCount, 3);
+    assert.equal(summary.productDiscountAmount, -25_000);
+    assert.equal(summary.totalAdjustmentAmount, -30_000);
+    assert.equal(summary.shippingFeeAmount, 20_000);
+    assert.equal(summary.shippingDiscountAmount, -15_000);
     assert.equal(summary.originalTotal, 320_000);
-    assert.equal(summary.grandTotal, 237_500);
+    assert.equal(summary.grandTotal, 250_000);
     assert.equal(summary.hasSavings, true);
-    assert.equal(summary.appliedVoucherCount, 5);
-    assert.equal(summary.appliedVoucherSavings, 57_500);
+    assert.equal(summary.appliedVoucherCount, 3);
+    assert.equal(summary.appliedVoucherSavings, 45_000);
     assert.equal(summary.isShippingEstimated, true);
   });
 
-  it("emits fallback Voucher & Promotions row if totalAdjustment is non-zero without appliedVouchers", () => {
+  it("reports zero discounts and hasSavings=false when no discounts apply", () => {
     const cart = makeCart({
       appliedVouchers: [],
+      shipping: { isEstimated: false, shipments: [] },
       orderSummary: {
         product: { itemCount: 1, amount: 100_000 },
         productDiscount: { itemCount: 0, amount: 0 },
         shippingFee: { itemCount: 0, amount: 10_000 },
         shippingDiscount: { itemCount: 0, amount: 0 },
-        totalAdjustment: { itemCount: 0, amount: -10_000 },
-        grandTotal: { itemCount: 0, amount: 100_000 },
+        totalAdjustment: { itemCount: 0, amount: 0 },
+        grandTotal: { itemCount: 0, amount: 110_000 },
         savings: {
           productSavings: 0,
-          voucherSavings: 10_000,
+          voucherSavings: 0,
           shippingSavings: 0,
-          totalSavings: 10_000,
+          totalSavings: 0,
         },
       },
     });
 
     const summary = selectOrderSummaryView(cart);
-    assert.deepEqual(summary.voucherDiscountLines, [
-      {
-        issuerType: "OTHER",
-        label: "Voucher & Promotions",
-        amount: -10_000,
-        voucherCount: 0,
-      },
-    ]);
+
+    assert.equal(summary.totalAdjustmentAmount, 0);
+    assert.equal(summary.shippingDiscountAmount, 0);
+    assert.equal(summary.originalTotal, 110_000);
+    assert.equal(summary.grandTotal, 110_000);
+    assert.equal(summary.hasSavings, false);
+    assert.equal(summary.appliedVoucherCount, 0);
+    assert.equal(summary.appliedVoucherSavings, 0);
   });
 });
 
