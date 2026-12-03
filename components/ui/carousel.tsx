@@ -189,6 +189,8 @@ function CarouselPrevious({
         orientation === "horizontal"
           ? "top-1/2 left-3 -translate-y-1/2"
           : "-top-12 left-1/2 -translate-x-1/2 rotate-90",
+        variant === "default" &&
+          "bg-sidebar shadow-md shadow-muted hover:bg-sidebar [&_svg]:text-primary",
         className
       )}
       disabled={!canScrollPrev}
@@ -219,6 +221,8 @@ function CarouselNext({
         orientation === "horizontal"
           ? "top-1/2 right-3 -translate-y-1/2"
           : "-bottom-12 left-1/2 -translate-x-1/2 rotate-90",
+        variant === "default" &&
+          "bg-sidebar shadow-md shadow-muted hover:bg-sidebar [&_svg]:text-primary",
         className
       )}
       disabled={!canScrollNext}

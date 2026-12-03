@@ -1,31 +1,32 @@
 "use client";
 
-import useAddToCart from "@/features/cart/hooks/useAddToCart";
-import { ProductPreview } from "@/app/(shared)/_types/product";
 import { Button } from "@/components/ui/button";
+import useAddToCartMutation, {
+  CartItemPayload,
+} from "@/features/cart/hooks/useAddToCartMutation";
 import { cn } from "@/lib/utils";
 import { IconShoppingCartPlus } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 
 type AddToCartButtonProps = {
-  product: ProductPreview;
+  item: CartItemPayload;
   quantity: number;
   isAuthenticated: boolean;
 } & React.ComponentProps<typeof Button>;
 
 export default function AddToCartButton({
-  product,
+  item,
   isAuthenticated,
   quantity,
   className,
   ...props
 }: AddToCartButtonProps) {
-  const { mutate } = useAddToCart();
+  const { mutate } = useAddToCartMutation();
   const router = useRouter();
 
   const handleOnClick = () => {
     if (isAuthenticated) {
-      mutate({ product, quantity });
+      mutate({ item, increment: quantity });
     } else {
       router.push("/login");
     }

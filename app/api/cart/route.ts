@@ -1,7 +1,6 @@
-import { getCart } from "@/app/(shared)/_lib/getCart";
 import { getSession } from "@/app/(shared)/_lib/getSession";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { getCart } from "@/features/cart/server";
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 
 export async function GET() {
@@ -13,7 +12,7 @@ export async function GET() {
         {
           success: false,
           code: "UNAUTHORIZED",
-          message: "Authentication is required to access this resource",
+          message: "Authentication is required to access this resource.",
           body: null,
         },
         { status: 401 }
@@ -23,14 +22,19 @@ export async function GET() {
     const cart = await getCart(session.user.id);
 
     if (!cart) {
+      logger.warn(
+        { route: "GET /api/cart", userId: session.user.id },
+        "ORPHAN_USER_MISSING_CART"
+      );
+
       return NextResponse.json(
         {
-          success: false,
-          code: "NOT_FOUND",
-          message: "Unable to find the requested cart",
+          success: true,
+          code: "SUCCESS",
+          message: "Cart fetched successfully.",
           body: null,
         },
-        { status: 404 }
+        { status: 200 }
       );
     }
 
@@ -38,7 +42,7 @@ export async function GET() {
       {
         success: true,
         code: "SUCCESS",
-        message: "Cart items fetched successfully.",
+        message: "Cart fetched successfully.",
         body: cart,
       },
       {

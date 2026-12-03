@@ -1,6 +1,6 @@
 "use client";
 
-import { ProductDetail } from "@/app/(shared)/_types/product";
+import { ProductDetail, Variant } from "@/app/(shared)/_types/productDetail";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -16,52 +16,29 @@ import { formatCurrency } from "@/lib/utils";
 import { IconShoppingCartPlus } from "@tabler/icons-react";
 import Image from "next/image";
 
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import { Minus, Plus } from "lucide-react";
-import React, { useEffect } from "react";
-import useQuantityInputGroup from "@/features/products/hooks/useQuantityInputGroup";
-import useAddToCart from "@/features/cart/hooks/useAddToCart";
 import AddToCartButton from "@/features/products/components/AddToCartButton";
-import { useMediaQuery } from "usehooks-ts";
-import useIsDesktop from "../../../hooks/useDesktop";
 import QuantityInputGroup from "@/features/products/components/QuantityInputGroup";
+import React from "react";
+import useIsDesktop from "../../../hooks/useDesktop";
 
 type AddToCartPanelProps = {
   product: ProductDetail;
   isAuthenticated: boolean;
+  variant: Variant | null;
 };
 
 export default function AddToCartPanel({
   product,
   isAuthenticated,
+  variant,
 }: AddToCartPanelProps) {
-  const { name, stock, basePrice: price, imageUrls } = product;
+  const { name, imageUrls } = product;
 
-  const {
-    inputRef,
-    inputValue,
-    handleDecrement,
-    handleIncrement,
-    handleKeyDown,
-    handleOnBlur,
-    handleOnChange,
-    isMaxReached,
-    isMinReached,
-    isOverMax: isOverStock,
-    quantity,
-  } = useQuantityInputGroup({
-    min: 1,
-    max: stock,
+  const [quantityState, setQuantityState] = React.useState({
+    quantity: 1,
+    isOverStock: false,
   });
 
-  {
-    /* lg tailwind */
-  }
   const isLg = useIsDesktop();
 
   return (
@@ -90,42 +67,45 @@ export default function AddToCartPanel({
             width={120}
             className="size-30 flex-none object-contain"
           />
-          <div className="flex flex-1 flex-col">
-            <h2 className="text-lg font-semibold text-red-700">
-              {formatCurrency(price)}
-            </h2>
-            <p className="text-sm font-normal text-muted-foreground">
-              Stock: {stock}
-            </p>
+          {variant && (
+            <div className="flex flex-1 flex-col">
+              <h2 className="text-lg font-semibold text-red-700">
+                {formatCurrency(variant.price.finalPrice)}
+              </h2>
+              <p className="text-sm font-normal text-muted-foreground">
+                Stock: {variant.stock}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {variant && (
+          <div className="flex w-full items-center justify-between px-4">
+            <label htmlFor="quantityInput" className="text-sm font-normal">
+              Quantity
+            </label>
+
+            <QuantityInputGroup
+              className="[&_button]:size-7 [&>input]:h-7 [&>input]:w-8"
+              max={variant.stock}
+              onQuantityChange={(quantity, isOverStock) =>
+                setQuantityState({ quantity, isOverStock })
+              }
+            />
           </div>
-        </div>
-
-        <div className="flex w-full items-center justify-between px-4">
-          <label htmlFor="quantityInput" className="text-sm font-normal">
-            Quantity
-          </label>
-
-          <QuantityInputGroup
-            className="[&_button]:size-7 [&>input]:h-7 [&>input]:w-8"
-            handleDecrement={handleDecrement}
-            handleIncrement={handleIncrement}
-            handleInputOnBlur={handleOnBlur}
-            handleInputOnChange={handleOnChange}
-            handleInputOnKeyDown={handleKeyDown}
-            inputRef={inputRef}
-            inputValue={inputValue}
-            isMaxReached={isMaxReached}
-            isMinReached={isMinReached}
-            isOverMax={isOverStock}
-          />
-        </div>
-
+        )}
         <SheetFooter>
           <SheetClose asChild>
             <AddToCartButton
-              quantity={quantity}
+              quantity={quantityState.quantity}
               isAuthenticated={isAuthenticated}
-              product={{ ...product, imageUrl: imageUrls[0] }}
+              item={{
+                quantity: 1,
+                name: product.name,
+                selectedVariant: {
+                  id: product.defaultVariantId,
+                },
+              }}
             />
           </SheetClose>
         </SheetFooter>

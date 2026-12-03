@@ -11,7 +11,7 @@ export default async function getProductReviewSummary(
     totalReviewsWithImage,
     totalReviewsWithText,
   ] = await Promise.all([
-    getReviewAggregate(productId),
+    getReviewAggregate(productId, { avg: true }),
     prisma.review.groupBy({
       where: { productId },
       by: ["rating"],

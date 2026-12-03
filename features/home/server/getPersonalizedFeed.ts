@@ -1,91 +1,80 @@
 import { ProductsWithCursor } from "@/app/(shared)/_types/product";
 import "server-only";
 import getAvgRatingFromProductIds from "../repository/getAvgRatingFromProductIds";
-import getCategoryPromotionsGroupedById from "../repository/getCategoryPromotionsGroupedById";
-import getProductsByCursor from "../repository/getProductsByCursor";
-import dbRawProductsToPreview from "../utils/dbRawProductsToProductPreview";
-import handleCursor from "../utils/handleCursor";
-import getSummarizedTopCategories from "./getSummarizedTopCategories";
-import getPopularProducts from "./getPopularProducts";
+import getProductsWithPromotions from "../repository/getPaginatedProductList";
+import filterDistinctCategoryIds from "../utils/categoryHierarchy";
 import { decodeCursor, encodeCursor } from "../utils/combinedCursor";
-import { WHERE_ACTIVE_PROMOTIONS } from "../utils/promotionQuery";
-import getDistinctCategoryIds from "../utils/categoryHierarchy";
+import enrichProductsToPreview from "../utils/enrichProductsToPreview";
+import handleCursor from "../utils/handleCursor";
 
 export default async function getPersonalizedFeed({
   limit = 10,
   cursor,
   category,
   userId,
-  anonymousId,
+  alreadyViewedProductIds,
+  topCategories,
+  scores,
 }: {
   limit?: number;
   cursor: string | null;
   category: string | null;
   userId: string | null;
-  anonymousId: string | null;
+  topCategories: string[];
+  alreadyViewedProductIds: string[];
+  scores: Record<string, number>;
 }): Promise<ProductsWithCursor> {
-  const { scores, topCategories, alreadyViewedProducts, hasEnoughData } =
-    category
-      ? {
-          scores: {},
-          topCategories: [],
-          alreadyViewedProducts: [],
-          hasEnoughData: false,
-        }
-      : await getSummarizedTopCategories(userId, anonymousId);
-
-  const hasCategory = !!category;
-
-  if (!hasCategory && !hasEnoughData) {
-    return getPopularProducts({ category, limit, cursor, excludeIds: [] });
-  }
-
   const PERSONALIZED_RATIO = topCategories.length < 3 ? 0.7 : 0.8;
   const personalizedCount = Math.round(limit * PERSONALIZED_RATIO);
   const popularCount = limit - personalizedCount;
 
   const { personalizedCursor, popularCursor } = decodeCursor(cursor);
 
-  const rawProducts = await getProductsByCursor({
+  const personalizedProducts = await getProductsWithPromotions({
     cursor: personalizedCursor,
     where: {
       category: { id: { in: category ? [category] : topCategories } },
-      id: { notIn: alreadyViewedProducts },
+      id: { notIn: alreadyViewedProductIds },
     },
     limit: personalizedCount,
+    orderBy: [{ sold: "desc" }, { id: "desc" }],
+    userId,
   });
 
-  const { items, nextCursor: newPersonalizedCursor } = handleCursor(
-    rawProducts,
-    personalizedCount
-  );
-  if (items.length === 0) return { products: [], nextCursor: null };
+  const { items: personalizedItems, nextCursor: newPersonalizedCursor } =
+    handleCursor(personalizedProducts, personalizedCount);
 
-  const productIds = items.map((product) => product.id);
+  const productIds = personalizedItems.map((product) => product.id);
 
-  const popularProducts = await getPopularProducts({
-    category,
-    limit: popularCount,
+  const currentPersonalizedCount = personalizedItems.length;
+
+  const finalPopularCount =
+    popularCount + Math.max(personalizedCount - currentPersonalizedCount, 0);
+
+  const popularProducts = await getProductsWithPromotions({
+    where: { categoryId: category ?? undefined, id: { notIn: productIds } },
     cursor: popularCursor,
-    excludeIds: productIds,
+    limit: finalPopularCount,
+    orderBy: [{ sold: "desc" }, { favoriteCount: "desc" }],
+    userId,
   });
 
-  const allCategoryIds = getDistinctCategoryIds(
-    rawProducts.map((rawProduct) => rawProduct.category)
+  const { items: popularItems, nextCursor: newPopularCursor } = handleCursor(
+    popularProducts,
+    finalPopularCount
   );
 
-  const [categoryPromos, reviewAggregate] = await Promise.all([
-    getCategoryPromotionsGroupedById({
-      where: {
-        category: { id: { in: allCategoryIds } },
-        scope: "CATEGORY",
-        ...WHERE_ACTIVE_PROMOTIONS,
-      },
-    }),
-    getAvgRatingFromProductIds(productIds),
-  ]);
+  const allProducts = [...popularItems, ...personalizedItems];
 
-  const suitableProducts = items
+  const allCategoryIds = filterDistinctCategoryIds(
+    allProducts.map((rawProduct) => rawProduct.category)
+  );
+
+  const allProductIds = allProducts.map((product) => product.id);
+
+  const reviewAggregate = await getAvgRatingFromProductIds(allProductIds);
+
+  const suitableProducts = allProducts
     .map((rawProduct) => {
       const categoryScore = scores[rawProduct.category.id] ?? 0;
       const popularityScore = Math.log1p(rawProduct.sold);
@@ -104,16 +93,18 @@ export default async function getPersonalizedFeed({
     })
     .sort((a, b) => b.score - a.score);
 
-  const products = dbRawProductsToPreview({
-    categoryPromos,
+  const products = await enrichProductsToPreview({
     products: suitableProducts,
+    categoryIds: allCategoryIds,
+    userId: userId,
     reviewAggregate,
   });
+
   return {
-    products: [...products, ...popularProducts.products],
+    products: products,
     nextCursor: encodeCursor({
       personalizedCursor: newPersonalizedCursor,
-      popularCursor: popularProducts.nextCursor,
+      popularCursor: newPopularCursor,
     }),
   };
 }

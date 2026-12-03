@@ -1,52 +1,46 @@
 import "server-only";
 import getAvgRatingFromProductIds from "../repository/getAvgRatingFromProductIds";
-import getCategoryPromotionsGroupedById from "../repository/getCategoryPromotionsGroupedById";
-import getProductsByCursor from "../repository/getProductsByCursor";
-import dbRawProductsToPreview from "../utils/dbRawProductsToProductPreview";
+import getProductsWithPromotions from "../repository/getPaginatedProductList";
+import filterDistinctCategoryIds from "../utils/categoryHierarchy";
 import handleCursor from "../utils/handleCursor";
-import getDistinctCategoryIds from "../utils/categoryHierarchy";
-import { WHERE_ACTIVE_PROMOTIONS } from "../utils/promotionQuery";
+import enrichProductsToPreview from "../utils/enrichProductsToPreview";
 
 export default async function getPopularProducts({
   category,
   excludeIds,
   limit,
   cursor,
+  userId,
 }: {
   excludeIds: string[];
   category: string | null;
   limit: number;
   cursor: string | null;
+  userId: string | null;
 }) {
-  const rawProducts = await getProductsByCursor({
+  const rawProducts = await getProductsWithPromotions({
     where: { categoryId: category ?? undefined, id: { notIn: excludeIds } },
     cursor,
     limit,
     orderBy: [{ sold: "desc" }, { favoriteCount: "desc" }],
+    userId,
   });
 
   const { items, nextCursor } = handleCursor(rawProducts, limit);
   if (items.length === 0) return { products: [], nextCursor: null };
 
-  const allCategoryIds = getDistinctCategoryIds(
+  const allCategoryIds = filterDistinctCategoryIds(
     rawProducts.map((rawProduct) => rawProduct.category)
   );
 
   const productIds = rawProducts.map((product) => product.id);
-  const [categoryPromos, reviewAggregate] = await Promise.all([
-    getCategoryPromotionsGroupedById({
-      where: {
-        category: { id: { in: allCategoryIds } },
-        scope: "CATEGORY",
-        ...WHERE_ACTIVE_PROMOTIONS,
-      },
-    }),
-    getAvgRatingFromProductIds(productIds),
-  ]);
 
-  const products = dbRawProductsToPreview({
-    categoryPromos,
+  const reviewAggregate = await getAvgRatingFromProductIds(productIds);
+
+  const products = await enrichProductsToPreview({
     products: rawProducts,
+    categoryIds: allCategoryIds,
+    userId,
     reviewAggregate,
   });
 

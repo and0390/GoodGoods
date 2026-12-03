@@ -1,6 +1,6 @@
 "use client";
 
-import { ProductDetail } from "@/app/(shared)/_types/product";
+import { ProductDetail } from "@/app/(shared)/_types/productDetail";
 import {
   Carousel,
   CarouselApi,
@@ -83,8 +83,8 @@ export default function ProductGalleryDialog({
                 );
               })}
             </CarouselContent>
-            <CarouselPrevious className="size-10" />
-            <CarouselNext className="size-10" />
+            <CarouselPrevious className="size-10 [&_svg]:size-6!" />
+            <CarouselNext className="size-10 [&_svg]:size-6!" />
           </Carousel>
           <div className="grid h-fit flex-none auto-rows-[76px] grid-cols-[76px_76px_76px_76px] gap-1">
             {product.imageUrls.map((imageUrl, index) => {

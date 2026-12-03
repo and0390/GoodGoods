@@ -1,7 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import React from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,59 +11,63 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import useDeleteItems from "../_hooks/useDeleteItems";
-import { CheckboxSelection } from "../_types/checkboxSelection";
+import { Button } from "@/components/ui/button";
+import useDeleteCartItems from "@/features/cart/hooks/useDeleteCartItems";
+import { Trash2 } from "lucide-react";
+import React from "react";
 
 type DeleteItemsButtonProps = {
-  allItemsSelected: CheckboxSelection;
-  selectedItems: string[];
-  setSelectedItems: React.Dispatch<React.SetStateAction<string[]>>;
+  selectedItemIds?: string[];
+  selectedItems?: Set<string>;
+  setSelectedItems?: React.Dispatch<React.SetStateAction<Set<string>>>;
 };
 
 export const DeleteItemsButton = ({
-  allItemsSelected,
+  selectedItemIds,
   selectedItems,
   setSelectedItems,
 }: DeleteItemsButtonProps) => {
-  const selectedItemsCount = selectedItems.length;
-  const hasSelectedItems = selectedItemsCount > 1;
+  const resolvedIds = React.useMemo(
+    () => selectedItemIds ?? Array.from(selectedItems ?? []),
+    [selectedItemIds, selectedItems]
+  );
 
-  const { mutate, isPending } = useDeleteItems({
-    selectedItems,
+  const count = resolvedIds.length;
+  const hasSelectedItems = count > 0;
+
+  const { mutate, isPending } = useDeleteCartItems({
     setSelectedItems,
   });
-
-  const handleDeleteItems = () => {
-    mutate(selectedItems);
-  };
 
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button
-          className="ms-auto"
-          variant="plain"
-          size="fit"
-          disabled={allItemsSelected === false}
+          variant="ghost"
+          size="sm"
+          className="ms-auto gap-1.5 text-sm text-muted-foreground hover:text-destructive"
+          disabled={!hasSelectedItems || isPending}
         >
-          Delete
+          <span>Delete</span>
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            Are you sure to delete {selectedItemsCount}{" "}
-            {hasSelectedItems ? "products" : "product"}?
+            Delete {count} {count === 1 ? "item" : "items"} from your cart?
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {hasSelectedItems ? "These products" : "This product"} will be
-            deleted from your cart right away
+            {count === 1 ? "This product" : "These products"} will be removed
+            from your cart immediately.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={handleDeleteItems} disabled={isPending}>
-            Continue
+          <AlertDialogAction
+            onClick={() => mutate(resolvedIds)}
+            disabled={isPending}
+          >
+            Delete
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

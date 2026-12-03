@@ -61,7 +61,7 @@ export function useHomeFeedQuery({
     getNextPageParam: (lastPage) => {
       return lastPage.nextCursor ?? undefined;
     },
-    staleTime: 0,
+    staleTime: 10 * 60 * 1000 /* 10 minutes */,
     gcTime: Infinity,
     initialData,
     refetchOnWindowFocus: false,

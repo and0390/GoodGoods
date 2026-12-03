@@ -1,6 +1,7 @@
 import { Category } from "@/app/(shared)/_types/category";
 import { getCategoryAncestors } from "@/app/generated/prisma/sql";
 import prisma from "@/lib/prisma";
+import { createId } from "@paralleldrive/cuid2";
 import "server-only";
 
 export default async function getProductBreadcrumbs(
@@ -26,6 +27,6 @@ export default async function getProductBreadcrumbs(
 
   return [
     ...orderedBreadcrumbs,
-    { id: crypto.randomUUID(), name: productName, slug: productSlug },
+    { id: createId(), name: productName, slug: productSlug },
   ];
 }

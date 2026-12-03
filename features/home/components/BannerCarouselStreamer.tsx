@@ -1,6 +1,6 @@
 import "server-only";
 import prisma from "@/lib/prisma";
-import { unstable_cache } from "next/cache";
+import { revalidateTag, unstable_cache } from "next/cache";
 import { MainBanner } from "../types/banner";
 import BannerCarousel from "./BannerCarousel";
 

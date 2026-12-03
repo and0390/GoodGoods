@@ -26,7 +26,9 @@ export default function Breadcrumbs({
             <React.Fragment key={cat.id}>
               <BreadcrumbItem>
                 {isLast ? (
-                  <BreadcrumbPage>{cat.name}</BreadcrumbPage>
+                  <BreadcrumbPage className="max-w-lg truncate">
+                    {cat.name}
+                  </BreadcrumbPage>
                 ) : (
                   <BreadcrumbLink href={cat.slug}>{cat.name}</BreadcrumbLink>
                 )}

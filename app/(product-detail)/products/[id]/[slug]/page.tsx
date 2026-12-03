@@ -3,28 +3,41 @@ import { Prisma } from "@/app/generated/prisma/client";
 import { buttonVariants } from "@/components/ui/button";
 import AddToCartPanel from "@/features/product-reviews/components/AddToCartPanel";
 import ProductDescription from "@/features/product-reviews/components/ProductDescription";
+import BottomNav from "@/features/products/components/BottomNav";
 import Breadcrumbs from "@/features/products/components/BreadCrumbs";
+import ProductHero from "@/features/products/components/ProductHero";
+import getProducDetail from "@/features/products/services/getProductDetail";
 import { getAnonId } from "@/lib/anonId";
 import prisma from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 import ProductReviewsStreamer from "@/product-reviews/components/ProductReviewsStreamer";
-import ProductHeroHorizontal from "@/product/components/ProductHeroHorizontal";
-import ProductHeroVertical from "@/product/components/ProductHeroVertical";
-import getProductById from "@/product/services/getProductById";
 import { IconMessage2 } from "@tabler/icons-react";
 import { notFound } from "next/navigation";
 
 type ProductPageProps = {
   params: Promise<{ id: string; slug: string }>;
+  searchParams: Promise<{ variantId?: string }>;
 };
 
-export default async function ProductPage({ params }: ProductPageProps) {
+export default async function ProductPage({
+  params,
+  searchParams,
+}: ProductPageProps) {
   const { id: productId } = await params;
+  const { variantId } = await searchParams;
 
   const session = await getSessionCached();
   const anonId = session ? null : await getAnonId();
 
-  const product = await getProductById(productId, session?.user.id ?? null);
+  const product = await getProducDetail(
+    productId,
+    session?.user.id ?? null,
+    variantId ?? null
+  );
+
+  if (!product) {
+    notFound();
+  }
 
   const data: Prisma.UserProductViewUncheckedCreateInput = session
     ? {
@@ -40,24 +53,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
     data,
   });
 
-  if (!product) {
-    notFound();
-  }
-
   return (
     <div className="relative container mx-auto flex w-full flex-1 flex-col gap-4 pb-[72px] lg:mb-6 lg:pb-0">
-      <Breadcrumbs className="mt-4" categories={product.categories} />
-
-      <ProductHeroHorizontal
-        isAuthenticated={!!session}
-        product={product}
-        className="hidden lg:flex"
+      <Breadcrumbs
+        className="mt-4 hidden lg:block"
+        categories={product.categories}
       />
-      <ProductHeroVertical
-        isAuthenticated={!!session}
-        product={product}
-        className="lg:hidden"
-      />
+      <ProductHero isAuthenticated={!!session} product={product} />
 
       <div className="flex w-full flex-col bg-card p-3 md:p-8">
         <h2 className="mb-3 text-sm font-bold text-card-foreground md:mb-7 md:text-lg">
@@ -85,30 +87,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
       <ProductDescription description={product.description} />
 
-      <ProductReviewsStreamer productId={product.id} />
+      <ProductReviewsStreamer
+        productId={product.id}
+        isAuthenticated={!!session}
+      />
 
-      <section
-        aria-label="Product Actions"
-        className="fixed inset-x-0 bottom-0 z-70 flex items-center gap-3 bg-card p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden"
-      >
-        <button
-          type="button"
-          className={cn(
-            buttonVariants({
-              variant: "outline",
-              className: "size-12 flex-none rounded-full",
-            })
-          )}
-        >
-          <IconMessage2 className="size-8 text-primary" />
-        </button>
-
-        <AddToCartPanel isAuthenticated={!!session} product={product} />
-
-        <button className="flex h-12 w-[216px] flex-1 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground md:flex-none">
-          Buy now
-        </button>
-      </section>
+      <BottomNav isAuthenticated={!!session} product={product} />
     </div>
   );
 }

@@ -1,50 +1,44 @@
-import { getCart } from "@/app/(shared)/_lib/getCart";
 import { getSessionCached } from "@/app/(shared)/_lib/getSessionCached";
-import { ProductPreview } from "@/app/(shared)/_types/product";
-import prisma from "@/lib/prisma";
+import { cartKeys } from "@/features/cart";
+import { getCart } from "@/features/cart/server";
+import {
+  dehydrate,
+  HydrationBoundary,
+  QueryClient,
+} from "@tanstack/react-query";
 import { redirect } from "next/navigation";
-import { CartPageClient } from "./_components/CartPageClient";
+import { Suspense } from "react";
+import { CartPageShell } from "./_components/CartPageShell";
+import { CartPageSkeleton } from "./_components/CartPageSkeleton";
+
+async function CartHydratedSection({ userId }: { userId: string }) {
+  const queryClient = new QueryClient();
+
+  await queryClient.prefetchQuery({
+    queryKey: cartKeys.cart,
+    queryFn: () => getCart(userId),
+  });
+
+  return (
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <CartPageShell />
+    </HydrationBoundary>
+  );
+}
 
 export default async function CartPage() {
   const session = await getSessionCached();
-  const products = prisma.product
-    .findMany({
-      select: {
-        imageUrls: true,
-        id: true,
-        name: true,
-        price: true,
-        slug: true,
-        stock: true,
-      },
-      take: 8,
-    })
-    .then((rawProducts) => {
-      const products = rawProducts.map((rawProduct) => {
-        const product: ProductPreview = {
-          id: rawProduct.id,
-          imageUrl: rawProduct.imageUrls[0],
-          name: rawProduct.name,
-          basePrice: rawProduct.price,
-          slug: rawProduct.slug,
-          stock: rawProduct.stock,
-        };
-        return product;
-      });
-
-      return products;
-    });
 
   if (!session) {
-    return redirect("/login");
+    redirect("/login?next=/cart");
   }
-
-  const cartPromise = getCart(session.user.id);
 
   return (
     <div className="flex flex-1 flex-col">
-      <div className="container mx-auto flex flex-1 pb-8">
-        <CartPageClient cartPromise={cartPromise} productsPromise={products} />
+      <div className="container mx-auto flex flex-1 px-4 pb-8 sm:px-6">
+        <Suspense fallback={<CartPageSkeleton />}>
+          <CartHydratedSection userId={session.user.id} />
+        </Suspense>
       </div>
     </div>
   );

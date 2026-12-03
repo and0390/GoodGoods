@@ -1,6 +1,6 @@
 "use client";
 
-import { ProductDetail } from "@/app/(shared)/_types/product";
+import { ProductDetail } from "@/app/(shared)/_types/productDetail";
 import ButtonPrimitive from "@/components/ui/ButtonPrimitive";
 import {
   Carousel,

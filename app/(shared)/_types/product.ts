@@ -1,5 +1,6 @@
-import { Category } from "./category";
-import { DiscountSource, DiscountType } from "./promotion";
+import type { Price } from "@/types/catalog";
+
+export type { Price };
 
 export type ProductBase = {
   id: string;
@@ -19,30 +20,31 @@ export type ProductCartItem = ProductBase & {
   } | null;
 };
 
-export type ProductPreview = ProductBase & {
-  imageUrl: string;
-  avgRating: number;
-  promotion: {
-    discountPercent: number;
-    finalPrice: number;
-    source: DiscountSource;
-  } | null;
+export type PriceRange = {
+  minFinalPrice: number;
+  maxFinalPrice: number;
+  minOriginalPrice: number;
+  maxOriginalPrice: number;
+  maxDiscountPercent: number;
 };
 
-export type ProductDetail = ProductBase & {
-  description: string;
-  isFavorited: boolean;
-  specifications: { name: string; value: string }[];
-  favoriteCount: number;
-  categories: Category[];
-  imageUrls: string[];
-  vouchers: {
-    id: string;
-    name: string;
-    type: DiscountType;
-    endDate: string;
-    minPurchase: number;
-  }[];
+export type ProductPreview = {
+  id: string;
+  name: string;
+  slug: string;
+  sold: number;
+  price: {
+    finalPrice: number;
+    originalPrice: number;
+    totalDiscountPercent: number;
+  };
+  imageUrl: string;
+  avgRating: number;
+  hasPromotion: boolean;
+  voucherApplied: boolean;
+  hasFreeShipping: boolean;
+  defaultVariantId: string;
+  isProductSoldOut: boolean;
 };
 
 export type ProductsWithCursor = {
@@ -50,10 +52,10 @@ export type ProductsWithCursor = {
   nextCursor: string | null;
 };
 
-export type FavoriteProducts = Pick<
-  ProductPreview,
-  "id" | "imageUrl" | "name" | "basePrice" | "slug"
-> & {
-  discountPercent: number | null;
+export type FavoriteProduct = {
+  id: string;
+  imageUrl: string;
+  categorySlug: string;
+  discountPercent: number;
   categoryName: string | null;
 };

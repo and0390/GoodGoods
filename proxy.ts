@@ -5,6 +5,7 @@ import {
   ANON_COOKIE_NAME,
   handleProxyAnonId,
 } from "./lib/anonId";
+import { DEVICE_HEADERS_NAME } from "./lib/device";
 
 export async function proxy(request: NextRequest) {
   const { device } = userAgent(request);
@@ -12,7 +13,7 @@ export async function proxy(request: NextRequest) {
   const deviceType = device.type ?? "desktop";
 
   const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-device-type", deviceType);
+  requestHeaders.set(DEVICE_HEADERS_NAME, deviceType);
 
   const session = await getSession();
 

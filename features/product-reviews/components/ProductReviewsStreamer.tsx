@@ -3,27 +3,23 @@ import getPaginatedProductReview from "@/app/(shared)/_lib/getPaginatedProductRe
 import { getSessionCached } from "@/app/(shared)/_lib/getSessionCached";
 import getProductReviewSummaryCached from "../services/getReviewSummaryCached";
 import ProductReviews from "./ProductReviews";
+import { getDeviceInfo } from "@/lib/device";
 
 type ProductReviewsStreamerProps = {
   productId: string;
+  isAuthenticated: boolean;
 };
 
 export default async function ProductReviewsStreamer({
   productId,
+  isAuthenticated,
 }: ProductReviewsStreamerProps) {
-  const session = await getSessionCached();
-  const paginatedProductReview = getPaginatedProductReview({
-    productId,
-    userId: session?.user.id ?? null,
-  });
-  const productReviewSummary = getProductReviewSummaryCached(productId);
-
+  const { isDesktop } = await getDeviceInfo();
   return (
     <ProductReviews
+      isDesktopDevice={isDesktop}
       productId={productId}
-      paginatedReview={paginatedProductReview}
-      reviewSummary={productReviewSummary}
-      isAuthenticated={!!session}
+      isAuthenticated={isAuthenticated}
     />
   );
 }

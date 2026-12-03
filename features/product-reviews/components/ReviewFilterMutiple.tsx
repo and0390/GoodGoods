@@ -10,20 +10,24 @@ const FILTER_OPTIONS = [
 
 type ReviewFilter = (typeof FILTER_OPTIONS)[number]["value"];
 
-type ReviewFilterMultipleProps = {
-  reviewSummary: Promise<ReviewSummary>;
+type ToggleGroupWithSize = Pick<
+  React.ComponentProps<typeof ToggleGroup>,
+  "className" | "size"
+>;
+
+type ReviewFilterMultipleViewProps = {
+  reviewSummary: ReviewSummary;
   dispatch: React.ActionDispatch<[action: ReviewAction]>;
   filterState: ReviewState;
-} & Pick<React.ComponentProps<typeof ToggleGroup>, "className" | "size">;
+} & ToggleGroupWithSize;
 
-export default function ReviewFilterMultiple({
+export function ReviewFilterMultipleView({
   reviewSummary,
   dispatch,
   filterState,
   ...props
-}: ReviewFilterMultipleProps) {
-  const { totalReviewsWithImages, totalReviewsWithText } =
-    React.use(reviewSummary);
+}: ReviewFilterMultipleViewProps) {
+  const { totalReviewsWithImages, totalReviewsWithText } = reviewSummary;
 
   const getFilterCount = (value: ReviewFilter) => {
     if (value === "with-images") return totalReviewsWithImages;
@@ -82,5 +86,24 @@ export default function ReviewFilterMultiple({
         </ToggleGroupItem>
       ))}
     </ToggleGroup>
+  );
+}
+
+type ReviewFilterMultipleContainerProps = {
+  reviewSummary: Promise<ReviewSummary>;
+  dispatch: React.ActionDispatch<[action: ReviewAction]>;
+  filterState: ReviewState;
+} & Pick<React.ComponentProps<typeof ToggleGroup>, "className" | "size">;
+
+export default function ReviewFilterMultipleContainer({
+  reviewSummary,
+  ...props
+}: ReviewFilterMultipleContainerProps) {
+  const resolvedReviewSummary = React.use(reviewSummary);
+  return (
+    <ReviewFilterMultipleView
+      reviewSummary={resolvedReviewSummary}
+      {...props}
+    />
   );
 }

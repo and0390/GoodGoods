@@ -8,14 +8,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import AddToCartDropdownItem from "@/features/cart/components/AddToCartDropdownItem";
+import { CartItemPayload } from "@/features/cart/hooks/useAddToCartMutation";
 import { Ellipsis } from "lucide-react";
 
 export default function ProductCardActions({
   isAuthenticated,
-  product,
+  item,
 }: {
   isAuthenticated: boolean;
-  product: ProductCartItem;
+  item: CartItemPayload;
 }) {
   return (
     <DropdownMenu>
@@ -28,7 +29,7 @@ export default function ProductCardActions({
       <DropdownMenuContent>
         <DropdownMenuGroup>
           <AddToCartDropdownItem
-            product={product}
+            item={item}
             isAuthenticated={isAuthenticated}
           />
         </DropdownMenuGroup>

@@ -1,7 +1,7 @@
-import { getCart } from "@/app/(shared)/_lib/getCart";
+import { getCart } from "@/features/cart/server";
 import { getSessionCached } from "@/app/(shared)/_lib/getSessionCached";
 import { Skeleton } from "@/components/ui/skeleton";
-import CartHoverCard from "@/features/cart/components/CartHoverCard";
+import { CartHoverCard } from "./hover-card/CartHoverCard";
 import { Suspense } from "react";
 
 export async function CartHoverCardStreaming() {

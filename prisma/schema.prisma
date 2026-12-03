@@ -9,21 +9,24 @@ datasource db {
 }
 
 model User {
-  id            String            @id
-  name          String
-  email         String            @unique
-  emailVerified Boolean           @default(false)
-  image         String?
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
-  accounts      Account[]
-  cart          Cart?
-  sessions      Session[]
-  favorites     Favorite[]
-  reviews       Review[]
-  reviewHelpful ReviewHelpful[]
-  orders        Order[]
-  views         UserProductView[]
+  id              String            @id
+  name            String
+  email           String            @unique
+  emailVerified   Boolean           @default(false)
+  image           String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  accounts        Account[]
+  cart            Cart?
+  sessions        Session[]
+  favorites       Favorite[]
+  reviews         Review[]
+  reviewHelpful   ReviewHelpful[]
+  orders          Order[]
+  views           UserProductView[]
+  merchantMembers MerchantMember[]
+
+  promotionClaims PromotionUsage[]
 
   @@map("user")
 }
@@ -78,50 +81,102 @@ model Verification {
 model CartItem {
   id        String   @id @default(cuid())
   cartId    String
-  productId String
   quantity  Int      @default(1)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId String
+  selected  Boolean  @default(false)
 
-  @@unique([cartId, productId])
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, variantId])
   @@index([cartId])
-  @@map("cart_item")
 }
 
 model Product {
   id          String @id @default(cuid())
   name        String
   description String
-  price       Int
 
   imageUrls String[]
   slug      String   @unique
 
-  stock Int @default(0)
-
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  sold   Int @default(0)
-  weight Int
+  sold Int @default(0)
 
   favoriteCount Int @default(0)
 
   categoryId String
   category   Category @relation(fields: [categoryId], references: [id])
 
-  promotions Promotion[]
-
   specifications ProductSpecification[]
   reviews        Review[]
 
-  cartItems CartItem[]
   views     UserProductView[]
   favorites Favorite[]
 
+  options  ProductOption[]
+  variants ProductVariant[]
+
+  merchantId String
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
+}
+
+model ProductOption {
+  id        String               @id @default(cuid())
+  productId String
+  name      String
+  values    ProductOptionValue[]
+  product   Product              @relation(fields: [productId], references: [id])
+}
+
+model ProductOptionValue {
+  id            String               @id @default(cuid())
+  optionId      String
+  value         String
+  option        ProductOption        @relation(fields: [optionId], references: [id])
+  variantValues VariantOptionValue[]
+}
+
+model ProductVariant {
+  id        String @id @default(cuid())
+  productId String
+  sku       String @unique
+  price     Int
+  stock     Int    @default(0)
+  weight    Int
+
+  isDefault Boolean @default(false)
+
+  cartItem CartItem[]
+
+  product      Product                   @relation(fields: [productId], references: [id])
+  promotion    PromotionProductVariant[]
+  optionValues VariantOptionValue[]
+}
+
+model VariantOptionValue {
+  variantId     String
+  optionValueId String
+  variant       ProductVariant     @relation(fields: [variantId], references: [id])
+  optionValue   ProductOptionValue @relation(fields: [optionValueId], references: [id])
+
+  @@id([variantId, optionValueId])
+}
+
+model PromotionProductVariant {
+  promotionId      String
+  productVariantId String
+
+  promotion      Promotion      @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  productVariant ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Cascade)
+
+  @@id([promotionId, productVariantId])
 }
 
 model UserProductView {
@@ -216,6 +271,7 @@ model CategoryAttribute {
 
   productValues ProductSpecification[]
 
+  @@unique([categoryId, name])
   @@index([categoryId])
 }
 
@@ -244,37 +300,105 @@ enum PromotionSource {
   FLASH_SALE
 }
 
-enum PromotionScope {
-  PRODUCT
-  CATEGORY
-  PLATFORM_WIDE
+enum RedemptionType {
+  AUTO //Automatically applied once the requirements are met. 
+  PROMO_CODE // Requires manual claiming/selection.
+}
+
+enum PromoCategory {
+  PRICE_DISCOUNT
+  FREE_SHIPPING
+}
+
+enum MinPurchaseType {
+  AMOUNT
+  QUANTITY
+}
+
+enum IssuerType {
+  PLATFORM
+  MERCHANT
+  PARTNER
 }
 
 model Promotion {
-  id          String  @id @default(cuid())
-  name        String
-  code        String? @unique
-  value       Int
-  minPurchase Int
-  maxDiscount Int?
-  usageLimit  Int?
-  usedCount   Int
+  id              String          @id @default(cuid())
+  name            String
+  code            String?         @unique
+  value           Int
+  minPurchase     Int
+  minPurchaseType MinPurchaseType @default(AMOUNT)
+  maxDiscount     Int?
 
-  type  DiscountType
-  scope PromotionScope @default(PRODUCT)
+  usageLimit Int?
+  usedCount  Int  @default(0)
+
+  perUserLimit Int?
+
+  type           DiscountType
+  promoCategory  PromoCategory  @default(PRICE_DISCOUNT)
+  redemptionType RedemptionType @default(AUTO)
 
   startDate DateTime
   endDate   DateTime
   isActive  Boolean  @default(true)
 
+  requiresPaymentMethod String?
+
   source PromotionSource
 
-  categoryId String?
-  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  issuerType IssuerType
 
-  products  Product[]
-  orders    Order[]
-  createdAt DateTime  @default(now())
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  orders   Order[]
+  variants PromotionProductVariant[]
+
+  partner PromotionPartner? @relation(fields: [issuerPartnerId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  stackGroupId String?
+
+  merchantId String?
+
+  merchant Merchant? @relation("PromotionTargetMerchant", fields: [merchantId], references: [id], onDelete: Restrict)
+
+  issuerPartnerId String?
+
+  issuerMerchantId String?
+
+  issuerMerchant Merchant? @relation("PromotionIssuerMerchant", fields: [issuerMerchantId], references: [id], onDelete: Restrict)
+
+  usages PromotionUsage[]
+
+  termsAndConditions Json?
+}
+
+model PromotionPartner {
+  id       String  @id @default(cuid())
+  name     String
+  code     String  @unique
+  logoUrl  String?
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+
+  promotions Promotion[]
+}
+
+model PromotionUsage {
+  id          String    @id @default(cuid())
+  promotionId String
+  userId      String
+  claimedAt   DateTime  @default(now())
+  usedCount   Int       @default(0)
+  promotion   Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([promotionId, userId])
+  @@index([userId])
 }
 
 model Review {
@@ -368,4 +492,93 @@ model OrderItem {
   totalPrice Int
 
   @@index([orderId])
+}
+
+enum MerchantStatus {
+  PENDING_REVIEW
+  ACTIVE
+  REJECTED
+  SUSPENDED
+  CLOSED
+}
+
+enum MerchantType {
+  REGULAR
+  OFFICIAL
+}
+
+enum MerchantRole {
+  OWNER
+  ADMIN
+  STAFF
+}
+
+model Merchant {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  name        String
+  description String?
+  logoUrl     String?
+  bannerUrl   String?
+
+  type   MerchantType   @default(REGULAR)
+  status MerchantStatus @default(PENDING_REVIEW)
+
+  ordersPausedUntil DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members    MerchantMember[]
+  warehouses Warehouse[]
+  products   Product[]
+
+  issuedPromotions   Promotion[] @relation("PromotionIssuerMerchant")
+  targetedPromotions Promotion[] @relation("PromotionTargetMerchant")
+
+  @@index([status])
+}
+
+model MerchantMember {
+  merchantId String
+  userId     String
+  role       MerchantRole
+  createdAt  DateTime     @default(now())
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([merchantId, userId])
+  @@index([userId])
+}
+
+model Warehouse {
+  id         String @id @default(cuid())
+  merchantId String
+  label      String
+
+  contactName String
+  phone       String
+
+  street     String
+  province   String
+  city       String
+  district   String
+  postalCode String
+
+  shippingAreaCode String
+
+  latitude  Float?
+  longitude Float?
+
+  isDefault Boolean @default(false)
+  isActive  Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
+  @@index([merchantId])
 }

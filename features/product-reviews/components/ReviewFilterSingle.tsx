@@ -4,7 +4,27 @@ import { ReviewSummary } from "@/app/(shared)/_types/productReview";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import React from "react";
 import { getRatingFromFilter } from "../utils/reviewFilter";
-import { ReviewState } from "../utils/reviewReducer";
+import { DEFAULT_STATE, ReviewState } from "../utils/reviewReducer";
+import useProductReviewsQuery from "../hooks/useProductReviewsQuery";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+
+function ReviewFiltersSkeleton() {
+  return (
+    <div className="mb-4 flex h-9 gap-2">
+      {Array.from({ length: 8 }).map((_, index) => {
+        const isFirstIndex = index === 0;
+
+        return (
+          <Skeleton
+            key={index}
+            className={cn("h-full", isFirstIndex ? "w-[49px]" : "w-25")}
+          />
+        );
+      })}
+    </div>
+  );
+}
 
 export const FILTER_OPTIONS = [
   { label: "all", value: "all" },
@@ -19,22 +39,28 @@ export const FILTER_OPTIONS = [
 
 type ReviewFilter = (typeof FILTER_OPTIONS)[number]["value"];
 
-type ReviewFilterSingleProps = {
-  reviewSummary: Promise<ReviewSummary>;
+type ToggleGroupWithSize = Pick<
+  React.ComponentProps<typeof ToggleGroup>,
+  "size" | "className"
+>;
+
+type ReviewFilterSingleViewProps = {
+  reviewSummary: ReviewSummary;
   value: ReviewFilter;
   onValueChange: (value: ReviewFilter | "") => void;
-} & Pick<React.ComponentProps<typeof ToggleGroup>, "size" | "className">;
+} & ToggleGroupWithSize;
 
-export default function ReviewFilterSingle({
+export function ReviewFilterSingleView({
   reviewSummary,
+  className,
   ...props
-}: ReviewFilterSingleProps) {
+}: ReviewFilterSingleViewProps) {
   const {
     ratingDistribution,
     totalReviews,
     totalReviewsWithImages,
     totalReviewsWithText,
-  } = React.use(reviewSummary);
+  } = reviewSummary;
 
   const getFilterCount = (item: ReviewFilter) => {
     switch (item) {
@@ -50,7 +76,13 @@ export default function ReviewFilterSingle({
   };
 
   return (
-    <ToggleGroup type="single" variant="outline" size="lg" {...props}>
+    <ToggleGroup
+      className={cn("flex-wrap", className)}
+      type="single"
+      variant="outline"
+      size="lg"
+      {...props}
+    >
       {FILTER_OPTIONS.map(({ label, value }, index) => (
         <ToggleGroupItem value={value} id={value} key={index}>
           {label} ({getFilterCount(value)})
@@ -58,6 +90,33 @@ export default function ReviewFilterSingle({
       ))}
     </ToggleGroup>
   );
+}
+
+type ReviewFilterSingleContainerProps = {
+  value: ReviewFilter;
+  productId: string;
+  onValueChange: (value: ReviewFilter | "") => void;
+} & ToggleGroupWithSize;
+
+export default function ReviewFilterSingleContainer({
+  productId,
+  ...props
+}: ReviewFilterSingleContainerProps) {
+  const filterState = DEFAULT_STATE;
+  const { data, isPending, isSuccess } = useProductReviewsQuery({
+    filterState,
+    productId,
+  });
+
+  if (isPending) {
+    return <ReviewFiltersSkeleton />;
+  }
+
+  if (!isSuccess) {
+    return null;
+  }
+
+  return <ReviewFilterSingleView reviewSummary={data.summary} {...props} />;
 }
 
 export function getSelectedFilter(state: ReviewState): ReviewFilter {

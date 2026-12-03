@@ -1,13 +1,34 @@
 import { ReviewSummary } from "@/app/(shared)/_types/productReview";
-import { Star } from "lucide-react";
-import React from "react";
-import formatRating from "../utils/formatRating";
+import { Skeleton } from "@/components/ui/skeleton";
 import formatCount from "@/lib/formatCount";
-import { cn } from "@/lib/utils";
+import { Star } from "lucide-react";
+import useProductReviewsQuery from "../hooks/useProductReviewsQuery";
+import formatRating from "../utils/formatRating";
+import { ReviewState } from "../utils/reviewReducer";
 
-interface FractionalRatingStarsProps {
-  rating: number; // Nilai rating, contoh: 4.8 atau 4.3
+function ProductReviewSummarySkeleton() {
+  return (
+    <div className="mb-4 flex gap-3 rounded-lg border border-border px-4 py-10">
+      <div className="flex basis-[17%] flex-col gap-1 pb-6 md:pb-0">
+        <div className="flex gap-1">
+          <Star className="size-9 flex-none fill-rating text-rating" />
+          <Skeleton className="h-9 w-full" />
+        </div>
+        <Skeleton className="mx-auto h-5 w-[85%]" />
+      </div>
+
+      <div className="grid basis-[83%] grid-cols-3 grid-rows-3 justify-center gap-x-1">
+        {Array.from({ length: 5 }).map((_, index) => {
+          return <Skeleton className="h-4 w-full" key={index} />;
+        })}
+      </div>
+    </div>
+  );
 }
+
+type FractionalRatingStarsProps = {
+  rating: number;
+};
 
 export function FractionalRatingStars({ rating }: FractionalRatingStarsProps) {
   return (
@@ -37,16 +58,12 @@ export function FractionalRatingStars({ rating }: FractionalRatingStarsProps) {
   );
 }
 
-type ProductReviewSummaryProps = {
-  reviewSummary: Promise<ReviewSummary>;
-};
-
-export default function ProductReviewSummary({
+export function ProductReviewSummaryView({
   reviewSummary,
-}: ProductReviewSummaryProps) {
-  const { ratingDistribution, totalReviews, avgRating } =
-    React.use(reviewSummary);
-
+}: {
+  reviewSummary: ReviewSummary;
+}) {
+  const { ratingDistribution, totalReviews, avgRating } = reviewSummary;
   return (
     <div className="mb-4 flex gap-3 border-border bg-secondary/20 px-4 py-4 md:rounded-lg md:border md:bg-card md:py-10">
       <div className="flex flex-col items-center justify-center gap-1 text-center">
@@ -103,4 +120,29 @@ export default function ProductReviewSummary({
       </ul>
     </div>
   );
+}
+
+type ProductReviewSummaryContainerProps = {
+  productId: string;
+  filterState: ReviewState;
+};
+
+export default function ProductReviewSummaryContainer({
+  productId,
+  filterState,
+}: ProductReviewSummaryContainerProps) {
+  const { data, isPending, isSuccess } = useProductReviewsQuery({
+    filterState,
+    productId,
+  });
+
+  if (isPending) {
+    return <ProductReviewSummarySkeleton />;
+  }
+
+  if (!isSuccess) {
+    return null;
+  }
+
+  return <ProductReviewSummaryView reviewSummary={data.summary} />;
 }

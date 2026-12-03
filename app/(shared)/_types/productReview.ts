@@ -37,6 +37,7 @@ export type Pagination = {
 };
 
 export type ReviewsWithPagination = {
+  summary: ReviewSummary;
   reviews: Review[];
   pagination: Pagination;
 };

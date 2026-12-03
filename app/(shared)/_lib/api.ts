@@ -1,15 +1,4 @@
-export class HttpError extends Error {
-  public statusCode: number;
-  public code: string;
-  constructor(statusCode: number, code: string, message?: string) {
-    super(message);
-
-    this.statusCode = statusCode;
-    this.code = code;
-
-    Object.setPrototypeOf(this, HttpError.prototype);
-  }
-}
+import { HttpError } from "@/lib/httpError";
 
 type InputType = URL | RequestInfo | string;
 
@@ -18,6 +7,7 @@ type Fetcher = {
 
   get: typeof fetcherGet;
   post: typeof fetcherPost;
+  patch: typeof fetcherPatch;
 };
 
 const fetcher = (async <T>(
@@ -55,9 +45,17 @@ async function fetcherPost<T>(input: InputType, init?: RequestInit) {
   });
 }
 
+async function fetcherPatch<T>(input: InputType, init?: RequestInit) {
+  return await fetcher<T>(input, {
+    ...init,
+    method: "PATCH",
+  });
+}
+
 Object.assign(fetcher, {
   get: fetcherGet,
   post: fetcherPost,
+  patch: fetcherPatch,
 });
 
 export { fetcher };

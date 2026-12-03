@@ -1,10 +1,15 @@
-import { BannerList } from "@/app/(shared)/_types/prisma";
 import { CarouselItem } from "@/components/ui/carousel";
 import { CldImage } from "next-cloudinary";
 import { ComponentProps } from "react";
 
+export type BannerItem = {
+  id: string;
+  imageId: string;
+  title: string;
+};
+
 export type CarouselItemListProps = {
-  bannerList: BannerList;
+  bannerList: BannerItem[];
 } & ComponentProps<typeof CarouselItem>;
 
 export const CarouselItemList = ({

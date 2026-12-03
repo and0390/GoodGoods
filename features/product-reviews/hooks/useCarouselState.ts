@@ -32,6 +32,7 @@ export default function useCarouselState({
   return {
     api,
     setApi,
+    setCurrent,
     current,
     count,
   };

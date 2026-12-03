@@ -18,7 +18,7 @@ import {
   CarouselContent,
   CarouselItem,
 } from "@/components/ui/carousel";
-import { ProductDetail } from "@/app/(shared)/_types/product";
+import { ProductDetail } from "@/app/(shared)/_types/productDetail";
 import ImageWithSkeleton from "@/features/product-reviews/components/ImageWithSkeleton";
 import useCarouselState from "@/features/product-reviews/hooks/useCarouselState";
 

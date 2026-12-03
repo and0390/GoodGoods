@@ -1,51 +1,29 @@
-import "server-only";
-import { ProductDetail } from "@/app/(shared)/_types/product";
+import { ProductDetail, Variant } from "@/app/(shared)/_types/productDetail";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import formatCount from "@/lib/formatCount";
-import { cn, formatCurrency } from "@/lib/utils";
-import { Star } from "lucide-react";
-import formatRating from "../../product-reviews/utils/formatRating";
-import ProductGallery from "./ProductGallery";
-import FavoriteButton from "./FavoriteButton";
-import ProductPurchaseSection from "./ProductPurchaseSection";
-import getProductReviewSummaryCached from "../../product-reviews/services/getReviewSummaryCached";
-import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import dynamic from "next/dynamic";
 import { FaFacebook, FaInstagram } from "react-icons/fa";
+import FavoriteButton from "./FavoriteButton";
+import ProductGallery from "./ProductGallery";
+import ProductPurchaseSection from "./ProductPurchaseSection";
+import ProductReviewSummary from "./ProductReviewSummary";
+import RenderPrice from "./RenderPrice";
+import VouchersSection from "./VouchersSection";
+import encodeVariantKey from "../utils/encodeVariantKey";
+import React from "react";
 
-async function ProductReviewSummary({
-  productId,
-  totalSold,
-}: {
-  productId: string;
-  totalSold: number;
-}) {
-  const { avgRating, totalReviews } =
-    await getProductReviewSummaryCached(productId);
-
-  return (
-    <div className="flex items-center gap-1.5 text-sm font-normal">
-      <p className="text-card-foreground">
-        Sold <span className="text-muted-foreground">{totalSold}</span>
-      </p>
-      <Separator orientation="vertical" />
-      <div className="flex items-center justify-start gap-1">
-        <Star className="size-4 fill-rating text-rating" />
-        <a href="#productReviews" className="underline underline-offset-4">
-          {formatRating(avgRating)}{" "}
-          <span className="text-muted-foreground">
-            ({formatCount(totalReviews)} reviews)
-          </span>
-        </a>
-      </div>
-    </div>
-  );
-}
+const PriceBreakdownDialog = dynamic(() => import("./PriceBreakdownDialog"));
 
 type ProductHeroHorizontal = {
   product: ProductDetail;
   isAuthenticated: boolean;
+  selectedVariant: Record<string, string>;
+  setSelectedVariant: React.Dispatch<
+    React.SetStateAction<Record<string, string>>
+  >;
+  // variantByComboKey: Map<string, Variant>;
+  variant: Variant | null;
   className?: string;
 };
 
@@ -53,6 +31,9 @@ export default function ProductHeroHorizontal({
   product,
   isAuthenticated,
   className,
+  selectedVariant,
+  variant,
+  setSelectedVariant,
 }: ProductHeroHorizontal) {
   return (
     <div
@@ -61,7 +42,7 @@ export default function ProductHeroHorizontal({
         className
       )}
     >
-      <div className="hidden basis-[480px] flex-col gap-5 p-3 lg:flex">
+      <div className="hidden shrink-0 basis-[480px] flex-col gap-5 p-3 lg:flex">
         <ProductGallery product={product} />
 
         <div className="flex w-full items-center justify-around gap-2">
@@ -80,33 +61,41 @@ export default function ProductHeroHorizontal({
         </div>
       </div>
 
-      <div className="flex min-w-0 grow flex-col gap-1 px-3 py-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 px-3 py-2">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-semibold">{product.name}</h1>
+          <h1 className="line-clamp-2 min-w-0 text-xl font-semibold">
+            {product.name}
+          </h1>
           <Button variant="ghost">Report</Button>
         </div>
 
-        <Suspense
-          fallback={
-            <div className="flex h-5 gap-3">
-              <Skeleton className="h-full w-[66px]" />
-              <Skeleton className="h-full w-[150px]" />
-            </div>
-          }
-        >
-          <ProductReviewSummary
-            productId={product.id}
-            totalSold={product.sold}
-          />
-        </Suspense>
+        <ProductReviewSummary product={product} />
 
-        <p className="my-6 text-3xl font-semibold text-red-700">
-          {formatCurrency(product.basePrice)} test
-        </p>
+        {variant &&
+          (variant.voucherApplied ? (
+            <PriceBreakdownDialog variant={variant} />
+          ) : (
+            <RenderPrice
+              voucherApplied={variant.voucherApplied}
+              hasPromotion={variant.hasPromotion}
+              priceBreakdown={variant.price}
+            />
+          ))}
+
+        {variant && (
+          <VouchersSection
+            shippingVouchers={variant.shippingVouchers}
+            vouchers={variant.vouchers}
+            isDesktopDevice={true}
+          />
+        )}
 
         <ProductPurchaseSection
+          variant={variant}
           isAuthenticated={isAuthenticated}
           product={product}
+          selectedVariant={selectedVariant}
+          setSelectedVariant={setSelectedVariant}
         />
       </div>
     </div>

@@ -15,7 +15,7 @@ import { formatCurrency } from "@/lib/utils";
 import { Ellipsis, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import useAddToCart from "../../../../features/cart/hooks/useAddToCart";
+import useAddToCartMutation from "../../../../features/cart/hooks/useAddToCartMutation";
 import useAddToFavorites from "../_hooks/useAddToFavorites";
 
 type ProductCardProps = {
@@ -23,11 +23,27 @@ type ProductCardProps = {
 };
 
 const ProductCard = ({ product }: ProductCardProps) => {
-  const addToCartMutation = useAddToCart();
+  const addToCartMutation = useAddToCartMutation();
   const addToFavoritesMutation = useAddToFavorites();
 
   const handleAddToCart = () => {
-    addToCartMutation.mutate({ product });
+    addToCartMutation.mutate({
+      item: {
+        name: product.name,
+        productId: product.id,
+        slug: product.slug,
+        quantity: 1,
+        selected: true,
+        selectedVariant: {
+          id: product.defaultVariantId,
+          stock: product.isProductSoldOut ? 0 : 1,
+          imageUrl: product.imageUrl,
+          price: product.price,
+          hasPromotion: product.hasPromotion,
+          hasFreeShipping: product.hasFreeShipping,
+        },
+      },
+    });
   };
 
   const handleAddToFavorites = () => {
@@ -51,7 +67,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
         <div className="flex flex-col p-2">
           <h2 className="mb-1.5 truncate text-sm">{product.name}</h2>
           <p className="mb-1.5 text-sm font-semibold">
-            {formatCurrency(product.basePrice)}
+            {formatCurrency(product.price.finalPrice)}
           </p>
           <div className="mb-1.5 flex items-center gap-1 text-sm text-muted-foreground">
             <div className="flex items-center gap-1">

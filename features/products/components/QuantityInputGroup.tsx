@@ -6,43 +6,45 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import useQuantityInputGroup from "../hooks/useQuantityInputGroup";
-import { Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  ChangeEventHandler,
-  FocusEventHandler,
-  KeyboardEventHandler,
-  Ref,
-} from "react";
+import { Minus, Plus } from "lucide-react";
+import React from "react";
+import useQuantityInputGroup from "../hooks/useQuantityInputGroup";
 
 type QuantityInputGroupProps = {
-  inputRef: Ref<HTMLInputElement>;
-  inputValue: string;
-  handleInputOnChange: ChangeEventHandler<HTMLInputElement, HTMLInputElement>;
-  handleInputOnBlur: FocusEventHandler<HTMLInputElement>;
-  handleInputOnKeyDown: KeyboardEventHandler<HTMLInputElement>;
-  handleDecrement: () => void;
-  handleIncrement: () => void;
-  isMaxReached: boolean;
-  isMinReached: boolean;
-  isOverMax: boolean;
+  max: number;
+  min?: number;
+  initialValue?: number;
   className?: string;
+  onQuantityChange?: (quantity: number, isOverMax: boolean) => void;
 };
 
 export default function QuantityInputGroup({
-  handleDecrement,
-  handleIncrement,
-  handleInputOnBlur,
-  handleInputOnChange,
-  handleInputOnKeyDown,
-  inputRef,
-  inputValue,
-  isMaxReached,
-  isMinReached,
-  isOverMax,
+  min = 1,
+  onQuantityChange,
+  initialValue = 1,
+  max,
   className,
 }: QuantityInputGroupProps) {
+  const {
+    inputRef,
+    isOverMax,
+    inputValue,
+    handleDecrement,
+    handleIncrement,
+    handleKeyDown,
+    handleOnFocus,
+    handleOnBlur,
+    handleOnChange,
+    isMaxReached,
+    isMinReached,
+  } = useQuantityInputGroup({
+    min,
+    max,
+    initialValue,
+    onQuantityChange,
+  });
+
   return (
     <InputGroup
       className={cn(
@@ -55,9 +57,10 @@ export default function QuantityInputGroup({
         className="h-9 w-10 py-0 text-center"
         value={inputValue}
         id="quantityInput"
-        onChange={handleInputOnChange}
-        onBlur={handleInputOnBlur}
-        onKeyDown={handleInputOnKeyDown}
+        onFocus={handleOnFocus}
+        onChange={handleOnChange}
+        onBlur={handleOnBlur}
+        onKeyDown={handleKeyDown}
         aria-invalid={isOverMax}
         aria-describedby={isOverMax ? "quantity-error" : undefined}
       />

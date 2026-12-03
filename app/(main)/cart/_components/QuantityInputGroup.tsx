@@ -1,15 +1,8 @@
 "use client";
 
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import { Minus, Plus } from "lucide-react";
-import React from "react";
-import useUpdateQuantity from "../_hooks/useUpdateQuantity";
-import QuantityInputGroupBase from "@/shared/_components/QuantityInputGroup";
+import QuantityInputGroupBase from "@/app/(shared)/_components/QuantityInputGroup";
+import useUpdateCartQuantity from "@/features/cart/hooks/useUpdateCartQuantity";
+import { useDebouncedCallback } from "use-debounce";
 
 type QuantityInputGroupProps = {
   cartItemId: string;
@@ -22,14 +15,26 @@ export const QuantityInputGroup = ({
   cartItemId,
   initialQuantity,
   max,
+  onChangeValue,
 }: QuantityInputGroupProps) => {
-  const { mutate } = useUpdateQuantity(cartItemId);
+  const { mutate } = useUpdateCartQuantity();
+
+  const debouncedMutate = useDebouncedCallback((nextQuantity: number) => {
+    mutate({ itemId: cartItemId, quantity: nextQuantity });
+  }, 300);
 
   return (
     <QuantityInputGroupBase
       initialQuantity={initialQuantity}
       max={max}
-      onChangeValue={(value) => mutate(value)}
+      onChangeValue={(value) => {
+        onChangeValue?.(value);
+        if (value === initialQuantity) {
+          debouncedMutate.cancel();
+          return;
+        }
+        debouncedMutate(value);
+      }}
     />
   );
 };

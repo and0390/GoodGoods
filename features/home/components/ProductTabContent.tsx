@@ -1,6 +1,5 @@
 "use client";
 
-import { ProductsWithCursor } from "@/app/(shared)/_types/product";
 import StateComponent from "@/components/StateComponent";
 import { Button } from "@/components/ui/button";
 import useIsDesktop from "@/hooks/useDesktop";
@@ -9,30 +8,31 @@ import React from "react";
 import useAutoLoadMore from "../hooks/useAutoLoadMore";
 import { useHomeFeedQuery } from "../hooks/useHomeFeedQuery";
 import ProductTabEmpty from "./ProductTabEmpty";
-import ProductTabSkeleton from "./ProductTabSkeleton";
-import ProductVirtualGrid from "./ProductVirtualGrid";
-import ProductVirtualMasonry from "./ProductVirtualMasonry";
+import { ProductTabGridSkeleton } from "./ProductTabSkeleton";
+import dynamic from "next/dynamic";
+import { GridItem } from "../types/gridItems";
+
+const ProductVirtualGrid = dynamic(() => import("./ProductVirtualGrid"), {
+  loading: () => <ProductTabGridSkeleton />,
+});
+const ProductVirtualMasonry = dynamic(() => import("./ProductVirtualMasonry"), {
+  loading: () => <ProductTabGridSkeleton />,
+});
 
 const AUTOSCROLL_BATCH_SIZE = 5;
 const LIMIT = 20;
 
 type ProductTabContentProps = {
   isDesktopDevice: boolean;
-  productWithCursor: Promise<ProductsWithCursor>;
   isAuthenticated: boolean;
   category: string;
-  hasInitialData: boolean;
 };
 
 export default function ProductTabContent({
   isDesktopDevice,
-  productWithCursor,
   isAuthenticated,
   category,
-  hasInitialData,
 }: ProductTabContentProps) {
-  const initialData = React.use(productWithCursor);
-
   const isDesktop = useIsDesktop({ defaultValue: isDesktopDevice });
 
   const {
@@ -45,9 +45,6 @@ export default function ProductTabContent({
     refetch,
     fetchNextPage,
   } = useHomeFeedQuery({
-    initialData: hasInitialData
-      ? { pages: [initialData], pageParams: [null] }
-      : undefined,
     category,
     limit: LIMIT,
   });
@@ -68,7 +65,7 @@ export default function ProductTabContent({
     pageCount: data?.pages.length ?? LIMIT,
   });
 
-  const gridItems = React.useMemo(() => {
+  const gridItems: GridItem[] = React.useMemo(() => {
     const items = productsMemo.map((product) => ({
       type: "item" as const,
       id: product.id,
@@ -88,54 +85,54 @@ export default function ProductTabContent({
     return items;
   }, [productsMemo, isFetchingNextPage]);
 
-  return (
-    <div className="mb-[calc(65px+env(safe-area-inset-bottom))] flex flex-col lg:mb-0">
-      {!showSkeleton ? (
-        isSuccess ? (
-          productsMemo.length > 0 ? (
-            <>
-              {isDesktop ? (
-                <ProductVirtualGrid
-                  isAuthenticated={isAuthenticated}
-                  items={gridItems}
-                />
-              ) : (
-                <ProductVirtualMasonry items={gridItems} />
-              )}
+  const showSeeMore = hasNextPage && !autoScrollEnabled;
+  const isEmpty = productsMemo.length === 0;
 
-              {hasNextPage && autoScrollEnabled && (
-                <div ref={ref} className="h-8 w-full bg-transparent" />
-              )}
-              {hasNextPage && !autoScrollEnabled && (
-                <div className="flex w-full justify-center py-6">
-                  <Button
-                    variant="outline"
-                    className="h-12 px-6 text-lg"
-                    onClick={() => fetchNextPage()}
-                  >
-                    See more
-                  </Button>
-                </div>
-              )}
-            </>
-          ) : (
-            <ProductTabEmpty />
-          )
-        ) : (
-          <StateComponent
-            icon={<IconExclamationCircle />}
-            header="Something went wrong while fetching from the server"
-            message="Please Try again later!"
-            variant="error"
-            action={{
-              label: "Try again",
-              onClick: () => refetch(),
-            }}
-          />
-        )
+  if (showSkeleton) {
+    return <ProductTabGridSkeleton />;
+  }
+
+  if (!isSuccess) {
+    return (
+      <StateComponent
+        icon={<IconExclamationCircle />}
+        header="Something went wrong while fetching from the server"
+        message="Please Try again later!"
+        variant="failure"
+        action={{
+          label: "Try again",
+          onClick: () => refetch(),
+        }}
+      />
+    );
+  }
+
+  if (isEmpty) {
+    return <ProductTabEmpty />;
+  }
+
+  return (
+    <>
+      {isDesktop ? (
+        <ProductVirtualGrid
+          isAuthenticated={isAuthenticated}
+          items={gridItems}
+        />
       ) : (
-        <ProductTabSkeleton />
+        <ProductVirtualMasonry items={gridItems} />
       )}
-    </div>
+
+      <div className="flex w-full justify-center py-6" ref={ref}>
+        {showSeeMore && (
+          <Button
+            variant="outline"
+            className="h-12 px-6 text-lg"
+            onClick={() => fetchNextPage()}
+          >
+            See more
+          </Button>
+        )}
+      </div>
+    </>
   );
 }

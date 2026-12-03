@@ -4,23 +4,25 @@ import { ProductCartItem } from "@/app/(shared)/_types/product";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { usePathname, useRouter } from "next/navigation";
 import React from "react";
-import useAddToCart from "../hooks/useAddToCart";
+import useAddToCartMutation, {
+  CartItemPayload,
+} from "../hooks/useAddToCartMutation";
 
 export default function AddToCartDropdownItem({
-  product,
+  item,
   isAuthenticated,
   ...props
 }: React.ComponentProps<typeof DropdownMenuItem> & {
-  product: ProductCartItem;
+  item: CartItemPayload;
   isAuthenticated: boolean;
 }) {
-  const { mutate, isPending } = useAddToCart();
+  const { mutate, isPending } = useAddToCartMutation();
   const router = useRouter();
   const pathName = usePathname();
 
   const handleOnClick = () => {
     if (!isAuthenticated) return router.push(`/login?redirect=${pathName}`);
-    mutate({ product });
+    mutate({ item });
   };
 
   return (

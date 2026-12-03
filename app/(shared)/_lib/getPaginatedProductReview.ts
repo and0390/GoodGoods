@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma";
 import { ReviewsWithPagination, Review } from "../_types/productReview";
+import getProductReviewSummary from "./getProductReviewSummary";
 
 export const LIMIT_PER_PAGE = 5;
 
@@ -24,58 +25,52 @@ export default async function getPaginatedProductReview({
 }): Promise<ReviewsWithPagination> {
   const skip = (page - 1) * limit;
 
-  const totalReviews = await prisma.review.count({
-    where: { productId, rating: rating ?? undefined },
-  });
+  const [rawReviews, reviewSummary, totalReviews] = await Promise.all([
+    prisma.review.findMany({
+      where: {
+        productId,
+        rating: rating ?? undefined,
+        imageUrls: withImages ? { isEmpty: false } : undefined,
+        content: withReviews ? { not: null } : undefined,
+      },
+      skip,
+      take: limit,
+      orderBy: { createdAt: order },
+      select: {
+        id: true,
+        rating: true,
+        content: true,
+        createdAt: true,
+        updatedAt: true,
+        helpfulCount: true,
+        imageUrls: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+          },
+        },
+        reviewHelpful: userId
+          ? {
+              where: { userId },
+              select: { id: true },
+            }
+          : undefined,
+      },
+    }),
+    getProductReviewSummary(productId),
+    prisma.review.count({
+      where: {
+        productId,
+        rating: rating ?? undefined,
+        imageUrls: withImages ? { isEmpty: false } : undefined,
+        content: withReviews ? { not: null } : undefined,
+      },
+    }),
+  ]);
 
   const totalPages = Math.ceil(totalReviews / limit);
-
-  if (skip >= totalReviews) {
-    return {
-      reviews: [],
-      pagination: {
-        currentPage: page,
-        limit,
-        totalPages: totalPages,
-        hasNextPage: page < totalPages,
-        hasPrevPage: page > 1,
-      },
-    };
-  }
-
-  const rawReviews = await prisma.review.findMany({
-    where: {
-      productId,
-      rating: rating ?? undefined,
-      imageUrls: withImages ? { isEmpty: false } : undefined,
-      content: withReviews ? { not: null } : undefined,
-    },
-    skip,
-    take: limit,
-    orderBy: { createdAt: order },
-    select: {
-      id: true,
-      rating: true,
-      content: true,
-      createdAt: true,
-      updatedAt: true,
-      helpfulCount: true,
-      imageUrls: true,
-      user: {
-        select: {
-          id: true,
-          name: true,
-          image: true,
-        },
-      },
-      reviewHelpful: userId
-        ? {
-            where: { userId },
-            select: { id: true },
-          }
-        : undefined,
-    },
-  });
 
   const reviews = rawReviews.map((review): Review => {
     const isLikedByUser = review.reviewHelpful?.length > 0 ?? false;
@@ -94,6 +89,7 @@ export default async function getPaginatedProductReview({
   });
 
   return {
+    summary: reviewSummary,
     reviews,
     pagination: {
       currentPage: page,

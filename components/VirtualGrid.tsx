@@ -27,7 +27,6 @@ export default function VirtualGrid<T>({
   const parentRef = React.useRef<HTMLDivElement>(null);
   const [column, setColumn] = React.useState(1);
   const parentOffsetRef = React.useRef(0);
-  const [scrollMargin, setScrollMargin] = React.useState(0);
   const [isVirtualized, setIsVirtualized] = React.useState(false);
   const itemsCount = items.length;
 
@@ -44,7 +43,6 @@ export default function VirtualGrid<T>({
 
     updateColumn(parentRef.current.clientWidth);
 
-    // setScrollMargin(parentRef.current.offsetTop);
     parentOffsetRef.current = parentRef.current.offsetTop;
 
     setIsVirtualized(true);
@@ -69,71 +67,50 @@ export default function VirtualGrid<T>({
     useFlushSync: false,
   });
 
-  React.useEffect(() => {
-    rowVirtualizer.shouldAdjustScrollPositionOnItemSizeChange = () => false;
-  }, [rowVirtualizer]);
-
   return (
     <div
       {...props}
       ref={parentRef}
       className={cn("w-full [overflow-anchor:none]", className)}
     >
-      {!isVirtualized ? (
-        <div
-          className="grid w-full"
-          style={{
-            gridTemplateColumns: `repeat(auto-fill, minmax(${minColumnWidth}px, 1fr))`,
-            gap: `${gap}px`,
-          }}
-        >
-          {items.map((item, index) => (
-            <React.Fragment key={index}>
-              {render({ data: item, index })}
-            </React.Fragment>
-          ))}
-        </div>
-      ) : (
-        <div
-          className="relative w-full"
-          style={{
-            height: `${rowVirtualizer.getTotalSize()}px`,
-          }}
-        >
-          {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-            const startIndex = virtualRow.index * column;
-            const endIndex = Math.min(startIndex + column, itemsCount);
-            const rowItems = items.slice(startIndex, endIndex);
-            const startPos =
-              virtualRow.start - rowVirtualizer.options.scrollMargin;
+      <div
+        className="relative w-full"
+        style={{
+          height: `${rowVirtualizer.getTotalSize()}px`,
+        }}
+      >
+        {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+          const startIndex = virtualRow.index * column;
+          const endIndex = Math.min(startIndex + column, itemsCount);
+          const rowItems = items.slice(startIndex, endIndex);
+          const startPos =
+            virtualRow.start - rowVirtualizer.options.scrollMargin;
 
-            return (
-              <div
-                key={virtualRow.key}
-                data-index={virtualRow.index}
-                // ref={rowVirtualizer.measureElement}
-                style={{
-                  transform: `translateY(${startPos}px)`,
-                  gridTemplateColumns: `repeat(${column}, minmax(${minColumnWidth}px, 1fr))`,
-                  gap: `${gap}px`,
-                }}
-                className="absolute top-0 left-0 grid w-full last:pb-0!"
-              >
-                {rowItems.map((item, index) => {
-                  return (
-                    <React.Fragment key={index}>
-                      {render({
-                        data: item,
-                        index: startIndex + index,
-                      })}
-                    </React.Fragment>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </div>
-      )}
+          return (
+            <div
+              key={virtualRow.key}
+              data-index={virtualRow.index}
+              style={{
+                transform: `translateY(${startPos}px)`,
+                gridTemplateColumns: `repeat(${column}, minmax(${minColumnWidth}px, 1fr))`,
+                gap: `${gap}px`,
+              }}
+              className="absolute top-0 left-0 grid w-full last:pb-0!"
+            >
+              {rowItems.map((item, index) => {
+                return (
+                  <React.Fragment key={index}>
+                    {render({
+                      data: item,
+                      index: startIndex + index,
+                    })}
+                  </React.Fragment>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

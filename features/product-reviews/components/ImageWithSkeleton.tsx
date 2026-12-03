@@ -59,10 +59,15 @@ export function ImageWithSkeleton2({
       data-slot="image-container"
       className={cn("relative isolate", props.fill && "size-full")}
     >
-      {!loaded && <Skeleton className="absolute inset-0 z-10" />}
+      {!loaded && (
+        <Skeleton
+          data-slot="image-skeleton"
+          className="absolute inset-0 z-10"
+        />
+      )}
       {isError && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-secondary">
-          <p className="text-base font-bold text-muted-foreground/30">
+        <div className="[container-type:inline-size] absolute inset-0 z-10 flex items-center justify-center bg-secondary">
+          <p className="text-base text-[14cqw] font-bold text-muted-foreground/30">
             GoodGoods
           </p>
         </div>

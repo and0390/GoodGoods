@@ -1,6 +1,6 @@
 "use client";
 
-import { ProductPreview } from "@/app/(shared)/_types/product";
+import { Skeleton } from "@/components/ui/skeleton";
 import VirtualGrid from "@/components/VirtualGrid";
 import ProductCard from "../../products/components/ProductCard";
 import {
@@ -8,15 +8,12 @@ import {
   GAP,
   MIN_COLUMN_WIDTH,
   OVERSCAN_BY,
-} from "../productGridConfig";
+} from "../productGridconstants";
+import { GridItem } from "../types/gridItems";
 import ProductCardActions from "./ProductCardActions";
-import { Skeleton } from "@/components/ui/skeleton";
 
 type ProductVirtualGridProps = {
-  items: (
-    | { type: "item"; id: string; data: ProductPreview }
-    | { type: "skeleton"; id: string; data: null }
-  )[];
+  items: GridItem[];
   isAuthenticated: boolean;
 };
 
@@ -48,9 +45,13 @@ export default function ProductVirtualGrid({
             action={
               <ProductCardActions
                 isAuthenticated={isAuthenticated}
-                product={{
-                  ...data.data,
-                  promotion: null,
+                item={{
+                  quantity: 1,
+                  name: data.data.name,
+                  selectedVariant: {
+                    id: data.data.defaultVariantId,
+                    price: data.data.price,
+                  },
                 }}
               />
             }

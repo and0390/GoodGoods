@@ -1,9 +1,12 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-export default function ProductReviewsPreviewSkeleton() {
+export default function ProductReviewsPreviewSkeleton({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
-    <div className="flex flex-col gap-3 py-3 lg:px-3">
+    <div className={cn("flex flex-col gap-3 p-3", className)} {...props}>
       <div className="flex w-full justify-between">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2.5">

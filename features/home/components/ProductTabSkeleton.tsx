@@ -1,7 +1,15 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { GAP, MIN_COLUMN_WIDTH } from "../productGridConfig";
+import { GAP, MIN_COLUMN_WIDTH } from "../productGridconstants";
 
 export default function ProductTabSkeleton() {
+  return (
+    <div className="container mx-auto p-4 lg:px-8">
+      <Skeleton className="h-[800px] w-full rounded-2xl" />
+    </div>
+  );
+}
+
+export function ProductTabGridSkeleton() {
   return (
     <div
       style={{ columnWidth: `${MIN_COLUMN_WIDTH}px`, gap: `${GAP}px` }}

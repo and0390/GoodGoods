@@ -1,46 +1,26 @@
 "use server";
 
-import { actionClient } from "@/lib/safe-action";
 import { idSchema } from "@/app/(shared)/_schemas/idSchema";
 import prisma from "@/lib/prisma";
-import { Prisma } from "@/app/generated/prisma/client";
-import { ActionResponseData } from "@/app/(shared)/_types/actionResponse";
-
-const MESSAGE = "1 Item has been added to your favorites";
+import { actionClient } from "@/lib/safe-action";
 
 const addToFavorites = actionClient
   .inputSchema(idSchema)
-  .action(
-    async ({ parsedInput: productId, ctx }): Promise<ActionResponseData> => {
-      const userId = ctx.user.id;
+  .action(async ({ parsedInput: productId, ctx }) => {
+    const userId = ctx.user.id;
 
-      try {
-        await prisma.favorite.create({
-          data: {
-            product: { connect: { id: productId } },
-            user: { connect: { id: userId } },
-          },
-        });
+    await prisma.favorite.upsert({
+      where: {
+        userId_productId: { userId, productId },
+      },
+      create: {
+        userId,
+        productId,
+      },
+      update: {},
+    });
 
-        return {
-          success: true,
-          message: MESSAGE,
-          body: null,
-        };
-      } catch (err) {
-        if (err instanceof Prisma.PrismaClientKnownRequestError) {
-          if (err.code === "P2002") {
-            return {
-              success: true,
-              message: MESSAGE,
-              body: null,
-            };
-          }
-        }
-
-        throw err;
-      }
-    }
-  );
+    return { isFavoritedByUser: true };
+  });
 
 export default addToFavorites;

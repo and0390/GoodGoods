@@ -1,9 +1,11 @@
 import prisma from "@/lib/prisma";
 import "server-only";
 import getCategoryPromotion from "../../home/repository/getCategoryPromotion";
-import getBestPromotion from "../utils/getBestPromotion";
+import {
+  discountAmountToPercentage,
+  getBestPromotion,
+} from "@/features/promotion";
 import { ProductPreview } from "@/app/(shared)/_types/product";
-import discountAmountToPercentage from "@/features/cart/utils/discountAmountToPercentage";
 
 export default async function getProductsByCategory({
   cursor,
@@ -154,7 +156,7 @@ export default async function getProductsByCategory({
       sold: rawProduct.sold,
       stock: rawProduct.stock,
       avgRating: reviewAggregateMap[rawProduct.id] ?? 0, // fallback to 0 if the product doesn't exist in the entry (the product has no reviews yet)
-      promotion: bestPromo
+      voucher: bestPromo
         ? {
             source: bestPromo.source,
             discountPercent:

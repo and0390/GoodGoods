@@ -1,7 +1,7 @@
 "use client";
 
-import { useCartQuery } from "@/app/(main)/cart/_hooks/useCartQuery";
-import { Cart } from "@/app/(shared)/_types/cart";
+import { selectCartCounts } from "@/features/cart";
+import { useCartQuery } from "@/features/cart/hooks/useCartQuery";
 import { buttonVariants } from "@/components/ui/button";
 import {
   InputGroup,
@@ -74,7 +74,8 @@ export default function ProductCompactNav() {
     return () => window.removeEventListener("scroll", onScroll);
   });
 
-  useCartQuery({});
+  const { data: cart } = useCartQuery();
+  const { totalCartUnits } = selectCartCounts(cart);
 
   return (
     <header
@@ -111,9 +112,11 @@ export default function ProductCompactNav() {
           onClick={() => router.push("/cart")}
         >
           <IconShoppingCart />
-          <span className="absolute -top-1 -right-1 flex aspect-square h-5 min-w-5 items-center justify-center rounded-full bg-primary p-1 leading-none">
-            2
-          </span>
+          {totalCartUnits > 0 && (
+            <span className="absolute -top-1 -right-1 flex aspect-square h-5 min-w-5 items-center justify-center rounded-full bg-primary p-1 text-xs leading-none text-primary-foreground">
+              {totalCartUnits <= 100 ? totalCartUnits : "100+"}
+            </span>
+          )}
         </NavButton>
 
         <DropdownMenu>

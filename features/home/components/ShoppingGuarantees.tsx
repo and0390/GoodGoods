@@ -2,6 +2,7 @@ import ButtonPrimitive from "@/components/ui/ButtonPrimitive";
 import {
   ClockCheck,
   LucideBanknote,
+  LucideIcon,
   LucideRotateCcw,
   ShieldBan,
   ShieldCheck,
@@ -65,7 +66,8 @@ function ShoppingGuaranteeMarquee({
             key={index}
             className="flex items-center gap-1 text-xs lg:text-sm"
           >
-            <Icon className="size-4 text-primary lg:size-6" /> {label}
+            <Icon className="size-4 bg-clip-text text-[#3EC24F] lg:size-5" />{" "}
+            {label}
           </div>
         );
       })}

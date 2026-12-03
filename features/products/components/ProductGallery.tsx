@@ -1,45 +1,33 @@
 "use client";
 
-import { ProductDetail } from "@/app/(shared)/_types/product";
+import { ProductDetail } from "@/app/(shared)/_types/productDetail";
 import ButtonPrimitive from "@/components/ui/ButtonPrimitive";
 import {
   Carousel,
-  CarouselApi,
   CarouselContent,
   CarouselItem,
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
 import ImageWithSkeleton from "@/features/product-reviews/components/ImageWithSkeleton";
+import useCarouselState from "@/features/product-reviews/hooks/useCarouselState";
 import useAutoCloseOnBreakpoint from "@/hooks/useAutoCloseOnBreakpoint";
 import { cn } from "@/lib/utils";
 import dynamic from "next/dynamic";
 import React from "react";
 
-const preloadGalleryDialog = () => import("./ProductGalleryDialog");
-const ProductGalleryDialog = dynamic(preloadGalleryDialog, { ssr: false });
+const ProductGalleryDialog = dynamic(() => import("./ProductGalleryDialog"));
 
 type ProductGalleryProps = {
   product: ProductDetail;
 } & React.ComponentProps<"div">;
 
 export default function ProductGallery({ product }: ProductGalleryProps) {
-  const [api, setApi] = React.useState<CarouselApi>();
-  const [currentIndex, setCurrentIndex] = React.useState(0);
+  const { current, setApi, setCurrent } = useCarouselState();
+
   const [dialogOpen, setDialogOpen] = React.useState(false);
 
   useAutoCloseOnBreakpoint(dialogOpen, setDialogOpen, "mobile");
-
-  React.useEffect(() => {
-    if (!api) return;
-
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCurrentIndex(api.selectedScrollSnap());
-
-    api.on("select", () => {
-      setCurrentIndex(api.selectedScrollSnap());
-    });
-  }, [api]);
 
   return (
     <>
@@ -47,19 +35,19 @@ export default function ProductGallery({ product }: ProductGalleryProps) {
         <ImageWithSkeleton
           className="relative aspect-square w-full"
           imageProps={{
-            src: product.imageUrls[currentIndex],
-            alt: `${product.name} preview ${currentIndex + 1}`,
+            src: product.imageUrls[current],
+            alt: `${product.name} preview ${current + 1}`,
             className: "aspect-square object-contain",
             width: 456,
             height: 456,
-            priority: currentIndex === 0,
+            priority: current === 0,
           }}
         />
 
         <Carousel setApi={setApi} className="w-full">
           <CarouselContent className="-ml-1">
             {product.imageUrls.map((imageUrl, index) => {
-              const isActiveIndex = currentIndex === index;
+              const isActiveIndex = current === index;
               return (
                 <CarouselItem
                   key={index}
@@ -71,18 +59,15 @@ export default function ProductGallery({ product }: ProductGalleryProps) {
                       isActiveIndex ? "border-primary" : "border-border"
                     )}
                     onMouseEnter={() => {
-                      preloadGalleryDialog();
-                      setCurrentIndex(index);
+                      setCurrent(index);
                     }}
                     onFocus={() => {
-                      preloadGalleryDialog();
-                      setCurrentIndex(index);
+                      setCurrent(index);
                     }}
                     asChild
-                    onTouchStart={preloadGalleryDialog}
                     onClick={() => setDialogOpen(true)}
                     aria-label={`View product photo ${index + 1}`}
-                    aria-current={currentIndex === index ? true : false}
+                    aria-current={current === index ? true : false}
                   >
                     <ImageWithSkeleton
                       imageProps={{
@@ -102,20 +87,20 @@ export default function ProductGallery({ product }: ProductGalleryProps) {
           <CarouselPrevious
             size="icon-lg"
             variant="default"
-            className="-translate-x-7 [&>svg]:size-5!"
+            className="-translate-x-7 [&>svg]:size-6!"
           />
           <CarouselNext
             size="icon-lg"
             variant="default"
-            className="translate-x-7 [&>svg]:size-5!"
+            className="translate-x-7 [&>svg]:size-6!"
           />
         </Carousel>
       </div>
       {dialogOpen && (
         <ProductGalleryDialog
-          key={currentIndex}
+          key={current}
           product={product}
-          current={currentIndex}
+          current={current}
           open={dialogOpen}
           setOpen={setDialogOpen}
         />

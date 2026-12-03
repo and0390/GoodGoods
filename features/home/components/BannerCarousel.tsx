@@ -29,11 +29,15 @@ export default function BannerCarousel({ banners }: BannerCarouselProps) {
             delay: 2000,
           }),
         ]}
+        opts={{
+          align: "center",
+          loop: true,
+        }}
       >
-        <CarouselContent>
+        <CarouselContent className="-ml-4">
           {banners.map(({ id, publicId, description }, index) => {
             return (
-              <CarouselItem key={id}>
+              <CarouselItem key={id} className="pl-4 md:basis-[85%]">
                 <div className="relative aspect-[3] overflow-hidden md:aspect-[4]">
                   <CldImage
                     fill

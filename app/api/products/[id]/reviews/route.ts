@@ -30,7 +30,7 @@ export async function GET(
       limit: searchParams.get("limit") ?? undefined,
       rating: searchParams.get("rating"),
       withImages: searchParams.get("withImages") ?? undefined,
-      withReviews: searchParams.get("withImages") ?? undefined,
+      withReviews: searchParams.get("withReviews") ?? undefined,
       order: searchParams.get("order") ?? undefined,
     });
 
@@ -76,7 +76,9 @@ export async function GET(
         success: false,
         code: "INTERNAL_SERVER_ERROR",
         message: "Something went wrong",
-        body: null,
+        ...(process.env.NODE_ENV === "development" && {
+          error: err instanceof Error ? err.message : String(err),
+        }),
       },
       { status: 500 }
     );

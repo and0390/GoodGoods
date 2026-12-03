@@ -1,65 +1,84 @@
 "use client";
 
 import { toastWithButton } from "@/components/ui/toastWithButton";
+import type { Cart } from "@/features/cart/domain/types";
+import { cartKeys } from "@/features/cart/utils/cartKeys";
 import { useMutation } from "@tanstack/react-query";
 import { toggleFavorite } from "../_actions/toggleFavorite";
-import { Cart } from "@/app/(shared)/_types/cart";
 
 export default function useToggleFavorite(productId: string) {
   const toasterId = `toasterId-${productId}`;
+
   return useMutation({
     mutationFn: async () => {
       const { data, serverError } = await toggleFavorite(productId);
 
       if (data) {
-        if (data.success) {
-          toastWithButton({
-            id: toasterId,
-            type: "success",
-            message: data.message,
-          });
-        } else {
-          toastWithButton({
-            id: toasterId,
-            type: "error",
-            message: data.message,
-          });
-        }
+        toastWithButton({
+          id: toasterId,
+          type: data.success ? "success" : "error",
+          message: data.message,
+        });
       } else if (serverError) {
         toastWithButton({
           id: toasterId,
           type: "error",
-          message: serverError,
+          message:
+            typeof serverError === "string"
+              ? serverError
+              : serverError.message,
         });
       }
     },
+
     onMutate: async (_, context) => {
-      await context.client.cancelQueries({ queryKey: ["cart"] });
-      const previousCart = context.client.getQueryData<Cart>(["cart"]);
+      await context.client.cancelQueries({ queryKey: cartKeys.cart });
 
-      context.client.setQueryData<Cart>(["cart"], (oldCart) => {
-        if (!oldCart) {
-          return oldCart;
-        }
+      let previousIsFavorited: boolean | undefined;
 
-        const updatedItems = oldCart.items.map((item) =>
-          item.product.id === productId
-            ? { ...item, isFavoritedByUser: !item.isFavoritedByUser }
-            : item
+      context.client.setQueryData<Cart | null>(cartKeys.cart, (oldCart) => {
+        if (!oldCart) return oldCart;
+
+        const matchingItem = oldCart.items.find(
+          (item) => item.productId === productId
         );
+        if (!matchingItem) return oldCart;
+
+        previousIsFavorited = matchingItem.isFavoritedByUser;
+        const nextIsFavorited = !previousIsFavorited;
 
         return {
           ...oldCart,
-          items: updatedItems,
+          items: oldCart.items.map((item) =>
+            item.productId === productId
+              ? { ...item, isFavoritedByUser: nextIsFavorited }
+              : item
+          ),
         };
       });
 
-      return { previousCart };
+      return { previousIsFavorited };
     },
+
     networkMode: "offlineFirst",
     scope: { id: `toggleFavorite-${productId}` },
-    onError: (err, newCart, onMutateResult, context) => {
-      context.client.setQueryData(["cart"], onMutateResult?.previousCart);
+
+    onError: (_err, _variables, onMutateResult, context) => {
+      const previousIsFavorited = onMutateResult?.previousIsFavorited;
+      if (previousIsFavorited === undefined) return;
+
+      context.client.setQueryData<Cart | null>(cartKeys.cart, (oldCart) => {
+        if (!oldCart) return oldCart;
+
+        return {
+          ...oldCart,
+          items: oldCart.items.map((item) =>
+            item.productId === productId
+              ? { ...item, isFavoritedByUser: previousIsFavorited }
+              : item
+          ),
+        };
+      });
     },
   });
 }
