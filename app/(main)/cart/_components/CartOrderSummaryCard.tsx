@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -35,7 +36,7 @@ export function CartOrderSummaryCard({
     Math.abs(summary.shippingDiscountAmount) >= summary.shippingFeeAmount;
 
   return (
-    <Card className={cn("rounded-2xl shadow-xs", className)}>
+    <Card className={cn("rounded-2xl ring-0", className)}>
       <CardHeader className="pb-2">
         <CardTitle className="text-lg">Order Summary</CardTitle>
       </CardHeader>
@@ -59,7 +60,7 @@ export function CartOrderSummaryCard({
         {summary.productDiscountAmount !== 0 && (
           <div className="flex items-center justify-between gap-4">
             <span className="text-muted-foreground">Product discount</span>
-            <span className="font-medium text-emerald-600 dark:text-emerald-400">
+            <span className="font-medium text-[#1c832a]">
               {formatCurrency(summary.productDiscountAmount)}
             </span>
           </div>
@@ -70,7 +71,7 @@ export function CartOrderSummaryCard({
             <span className="text-muted-foreground">
               Voucher &amp; promo discount
             </span>
-            <span className="font-medium text-emerald-600 dark:text-emerald-400">
+            <span className="font-medium text-[#1c832a]">
               {formatCurrency(summary.totalAdjustmentAmount)}
             </span>
           </div>
@@ -92,13 +93,11 @@ export function CartOrderSummaryCard({
           <div className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-1.5 text-muted-foreground">
               <span>Shipping discount</span>
-              {isShippingFullyDiscounted && (
-                <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-700 dark:text-emerald-300">
-                  Free
-                </span>
+              {!isShippingFullyDiscounted && (
+                <Badge className="bg-[#b2efb9] text-[#1c832a]">Free</Badge>
               )}
             </span>
-            <span className="font-medium text-emerald-600 dark:text-emerald-400">
+            <span className="font-medium text-[#1c832a]">
               {formatCurrency(summary.shippingDiscountAmount)}
             </span>
           </div>
@@ -112,7 +111,7 @@ export function CartOrderSummaryCard({
             <div className="flex items-baseline gap-2">
               {summary.hasSavings &&
                 summary.originalTotal > summary.grandTotal && (
-                  <span className="text-xs text-muted-foreground line-through">
+                  <span className="text-sm text-muted-foreground line-through">
                     {formatCurrency(summary.originalTotal)}
                   </span>
                 )}
@@ -122,34 +121,33 @@ export function CartOrderSummaryCard({
             </div>
           </div>
         </div>
+
+        {(summary.hasSavings || !hideCheckoutButton) && (
+          <div className="flex-col gap-3 pt-0">
+            {summary.hasSavings && (
+              <div className="flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-[#1c832a]">
+                <span>
+                  You saved{" "}
+                  <span className="font-bold">
+                    {formatCurrency(summary.savings.totalSavings)}
+                  </span>{" "}
+                  on this order
+                </span>
+              </div>
+            )}
+
+            {!hideCheckoutButton && (
+              <Button
+                size="lg"
+                className="w-full font-semibold"
+                disabled={selectedLineCount === 0 || isRecalculating}
+              >
+                Checkout{selectedUnitCount > 0 ? ` (${selectedUnitCount})` : ""}
+              </Button>
+            )}
+          </div>
+        )}
       </CardContent>
-
-      {(summary.hasSavings || !hideCheckoutButton) && (
-        <CardFooter className="flex-col gap-3 pt-0">
-          {summary.hasSavings && (
-            <div className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-              <Sparkles className="size-3.5 shrink-0" />
-              <span>
-                You saved{" "}
-                <span className="font-bold">
-                  {formatCurrency(summary.savings.totalSavings)}
-                </span>{" "}
-                on this order
-              </span>
-            </div>
-          )}
-
-          {!hideCheckoutButton && (
-            <Button
-              size="lg"
-              className="w-full font-semibold"
-              disabled={selectedLineCount === 0 || isRecalculating}
-            >
-              Checkout{selectedUnitCount > 0 ? ` (${selectedUnitCount})` : ""}
-            </Button>
-          )}
-        </CardFooter>
-      )}
     </Card>
   );
 }

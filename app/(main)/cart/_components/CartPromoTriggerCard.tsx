@@ -28,8 +28,8 @@ function ShippingProgressSection({
 
   if (shippingProgress.state === "NO_ITEM_SELECTED") {
     return (
-      <div className="flex items-center gap-2 border-t bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground">
-        <Truck className="size-4 shrink-0" />
+      <div className="flex items-center gap-2 border-t px-4 py-2.5 text-sm text-muted-foreground">
+        <Truck className="size-5 shrink-0" />
         <span>
           Select items to unlock up to{" "}
           <span className="font-semibold text-foreground">
@@ -58,16 +58,16 @@ function ShippingProgressSection({
         : 0;
 
     return (
-      <div className="flex flex-col gap-2 border-t bg-muted/20 px-4 py-3">
-        <div className="flex items-center gap-2 text-xs">
-          <Truck className="size-4 shrink-0 text-primary" />
+      <div className="flex flex-col gap-2 border-t px-4 py-3">
+        <div className="flex items-center gap-2 text-sm">
+          <Truck className="size-5 shrink-0 text-primary" />
           <span className="text-muted-foreground">
             Add{" "}
             <span className="font-semibold text-foreground">
               {formatCurrency(shippingProgress.shortfall)}
             </span>{" "}
             more for{" "}
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+            <span className="font-semibold text-[#1c832a] dark:text-emerald-400">
               {formatCurrency(shippingProgress.potentialSaving)}
             </span>{" "}
             off shipping
@@ -84,15 +84,15 @@ function ShippingProgressSection({
   }
 
   return (
-    <div className="flex flex-col gap-2 border-t bg-emerald-500/10 px-4 py-3">
-      <div className="flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-        <CheckCircle2 className="size-4 shrink-0" />
+    <div className="flex flex-col gap-2 border-t bg-[#b2efb9] px-4 py-3">
+      <div className="flex items-center gap-2 text-sm font-medium text-[#1c832a]">
+        <CheckCircle2 className="size-5 shrink-0" />
         <span>
           Free shipping unlocked! Saving{" "}
           <span className="font-bold">
             {formatCurrency(shippingProgress.appliedSaving)}
           </span>
-          {!shippingProgress.isMaxUnlocked && (
+          {shippingProgress.isMaxUnlocked && (
             <span className="font-normal opacity-80">
               {" "}
               • More tiers available
@@ -100,8 +100,8 @@ function ShippingProgressSection({
           )}
         </span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-emerald-500/20">
-        <div className="h-full w-full rounded-full bg-emerald-600 dark:bg-emerald-400" />
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+        <div className="h-full w-full rounded-full bg-[#1c832a]" />
       </div>
     </div>
   );
@@ -149,14 +149,9 @@ export function CartPromoTriggerCard({
     { appliedProductDiscountCount: 0, appliedShippingDiscountCount: 0 }
   );
 
-  // appliedVouchers.map((voucher) => voucher.)
-
   return (
     <Card
-      className={cn(
-        "gap-0 overflow-hidden rounded-2xl py-0 shadow-xs",
-        className
-      )}
+      className={cn("gap-0 overflow-hidden rounded-2xl py-0 ring-0", className)}
     >
       <CardContent className="p-0">
         <ButtonPrimitive2
@@ -170,7 +165,7 @@ export function CartPromoTriggerCard({
         >
           <div className="flex min-w-0 items-center gap-2.5">
             {!isDisabled && appliedCount > 0 ? (
-              <TicketChecklist className={cn("size-6 text-primary")} />
+              <TicketChecklist className={cn("size-8 text-primary")} />
             ) : (
               <Ticket className="size-6 text-muted-foreground" />
             )}

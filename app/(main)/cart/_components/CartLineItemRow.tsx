@@ -26,36 +26,30 @@ import useUpdateCartQuantity from "@/features/cart/hooks/useUpdateCartQuantity";
 import { ImageWithSkeleton2 } from "@/features/product-reviews/components/ImageWithSkeleton";
 import DiscountBadge from "@/features/products/components/DiscountBadge";
 import QuantityInputGroup from "@/features/products/components/QuantityInputGroup";
+import TicketChecklist from "@/features/products/components/TicketChecklist";
 import { cn, formatCurrency } from "@/lib/utils";
-import { Info, Trash2, Truck } from "lucide-react";
+import { Trash2, Truck } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { CartVariantSelectPopover } from "./CartVariantSelectPopover";
 import { ToggleFavoriteButton } from "./ToggleFavoriteButton";
 
-function CartItemPriceBreakdownTrigger({
+function CartItemPriceBreakdown({
   detailList,
+  children,
 }: {
   detailList: CartPriceBreakdownItem[];
+  children: React.ReactNode;
 }) {
-  if (detailList.length === 0) return null;
+  if (detailList.length === 0) return <>{children}</>;
 
   return (
     <Credenza>
-      <CredenzaTrigger asChild>
-        <ButtonPrimitive2
-          type="button"
-          aria-label="View item price breakdown"
-          title="View price breakdown"
-          className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <Info className="size-3.5" />
-        </ButtonPrimitive2>
-      </CredenzaTrigger>
-      <CredenzaContent className="z-100 lg:max-w-md">
+      <CredenzaTrigger asChild>{children}</CredenzaTrigger>
+      <CredenzaContent className="z-100 sm:max-w-md">
         <CredenzaHeader>
-          <CredenzaTitle>Unit Price Breakdown</CredenzaTitle>
+          <CredenzaTitle>Price Detail</CredenzaTitle>
           <CredenzaDescription className="sr-only">
             Detailed promotional breakdown per unit
           </CredenzaDescription>
@@ -82,7 +76,7 @@ function CartItemPriceBreakdownTrigger({
                     className={cn(
                       "text-sm",
                       (isFinalPrice || isOriginalPrice) && "font-bold",
-                      isPromotion && "text-emerald-600 dark:text-emerald-400",
+                      isPromotion && "text-muted-foreground",
                       isFinalPrice && "text-primary"
                     )}
                   >
@@ -140,8 +134,15 @@ export function CartLineItemRow({
   } = item.selectedVariant;
 
   const productHref = `/products/${item.productId}/${item.slug}?variantId=${variantId}`;
-  const showContextualBreakdown =
-    item.selected && promotionBreakdown.vouchers.length > 0;
+
+  const hasAppliedVoucher =
+    hasPromotion && promotionBreakdown.vouchers.length > 0;
+
+  const displayedPrice = formatCurrency(
+    hasPromotion ? price.finalPrice : price.originalPrice
+  );
+
+  const hasPriceDrop = hasPromotion && price.originalPrice > price.finalPrice;
 
   const { availability } = item;
   const isLowStock = availability.state === "OK" && availability.isLowStock;
@@ -190,7 +191,7 @@ export function CartLineItemRow({
                   item={item}
                   productCatalog={productCatalog}
                 />
-                {hasFreeShipping && (
+                {!hasFreeShipping && (
                   <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                     <Truck className="size-3" />
                     Free Shipping
@@ -200,20 +201,27 @@ export function CartLineItemRow({
             </div>
 
             <div className="flex shrink-0 flex-col sm:items-end">
-              <div className="flex items-center gap-1">
-                <span className="text-sm font-bold sm:text-base">
-                  {formatCurrency(
-                    hasPromotion ? price.finalPrice : price.originalPrice
-                  )}
+              {hasAppliedVoucher ? (
+                <CartItemPriceBreakdown
+                  detailList={promotionBreakdown.detailList}
+                >
+                  <ButtonPrimitive2
+                    type="button"
+                    aria-label={`View price breakdown for ${item.name}`}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-sm font-bold text-primary sm:text-base"
+                  >
+                    <span>{displayedPrice}</span>
+                    <TicketChecklist className="size-4 shrink-0" />
+                  </ButtonPrimitive2>
+                </CartItemPriceBreakdown>
+              ) : (
+                <span className="text-sm font-bold text-foreground sm:text-base">
+                  {displayedPrice}
                 </span>
-                {showContextualBreakdown && (
-                  <CartItemPriceBreakdownTrigger
-                    detailList={promotionBreakdown.detailList}
-                  />
-                )}
-              </div>
-              {hasPromotion && price.originalPrice > price.finalPrice && (
-                <span className="text-xs text-muted-foreground line-through">
+              )}
+
+              {hasPriceDrop && (
+                <span className="text-xs text-muted-foreground line-through sm:text-sm">
                   {formatCurrency(price.originalPrice)}
                 </span>
               )}
